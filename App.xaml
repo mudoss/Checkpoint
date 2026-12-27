@@ -52,6 +52,37 @@
         </ControlTemplate>
       </Setter.Value></Setter>
     </Style>
+    <!-- Pencere düğmeleri: üzerine gelince Windows'taki gibi arka planı parlar, kapatma kırmızı olur. -->
+    <Style x:Key="Caption" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" Background="{TemplateBinding Background}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#33FFFFFF"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#1FFFFFFF"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="CaptionClose" TargetType="Button" BasedOn="{StaticResource Caption}">
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" Background="{TemplateBinding Background}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#E81123"/><Setter Property="Foreground" Value="White"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.75"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
@@ -99,7 +130,7 @@
           <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Padding" Value="10,6"/>
           <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="ComboBoxItem">
-              <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource R6}" Margin="4,2" Padding="{TemplateBinding Padding}">
+              <Border x:Name="b" Background="Transparent" BorderBrush="{DynamicResource Hover}" BorderThickness="0,1,0,0" Padding="{TemplateBinding Padding}">
                 <ContentPresenter TextElement.Foreground="{DynamicResource Text}"/>
               </Border>
               <ControlTemplate.Triggers>
@@ -121,7 +152,13 @@
             <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" Margin="12,0,28,0" VerticalAlignment="Center" HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource Text}"/>
             <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
               <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Hover}" BorderThickness="1" CornerRadius="{DynamicResource R8}" MinWidth="140" MaxHeight="260" Margin="0,4,0,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                <Grid>
+                  <Border x:Name="mask" Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R8}"/>
+                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer.OpacityMask><VisualBrush Visual="{Binding ElementName=mask}"/></ScrollViewer.OpacityMask>
+                    <ItemsPresenter Margin="0,-1,0,0"/>
+                  </ScrollViewer>
+                </Grid>
               </Border>
             </Popup>
           </Grid>
@@ -133,6 +170,7 @@
       <Setter Property="Background" Value="{DynamicResource Hover}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="CaretBrush" Value="{DynamicResource Text}"/><Setter Property="Height" Value="36"/>
       <Setter Property="Cursor" Value="IBeam"/>
+      <Setter Property="ContextMenu" Value="{DynamicResource TextMenu}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="TextBox">
           <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource R8}" Padding="10,0">
@@ -148,6 +186,7 @@
     <Style TargetType="PasswordBox">
       <Setter Property="Background" Value="{DynamicResource Hover}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="CaretBrush" Value="{DynamicResource Text}"/><Setter Property="Height" Value="36"/>
+      <Setter Property="ContextMenu" Value="{DynamicResource TextMenu}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="PasswordBox">
           <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource R8}" Padding="10,0"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Border>
@@ -242,18 +281,91 @@
       <Setter Property="OverridesDefaultStyle" Value="True"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
-          <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Hover}" BorderThickness="1" CornerRadius="{DynamicResource R10}" Padding="6" MinWidth="210" Margin="0,4,0,0">
-            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+          <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Hover}" BorderThickness="1" CornerRadius="{DynamicResource R10}" MinWidth="210" Margin="0,4,0,0">
+            <Grid>
+              <Border x:Name="mask" Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}"/>
+              <StackPanel IsItemsHost="True" Margin="0,-1,0,0" KeyboardNavigation.DirectionalNavigation="Cycle">
+                <StackPanel.OpacityMask><VisualBrush Visual="{Binding ElementName=mask}"/></StackPanel.OpacityMask>
+              </StackPanel>
+            </Grid>
           </Border>
         </ControlTemplate>
       </Setter.Value></Setter>
     </Style>
+    <!-- Oyun görselinin sağ tık menüsü: simgesiz, yazıya göre daralan sıkı menü. -->
+    <Style x:Key="CardMenu" TargetType="ContextMenu">
+      <Setter Property="OverridesDefaultStyle" Value="True"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Hover}" BorderThickness="1" CornerRadius="{DynamicResource R10}" MinWidth="0">
+            <Grid>
+              <!-- Vurgu kenarlara kadar dolar; maske yuvarlak köşelerden taşmasını önler. -->
+              <Border x:Name="mask" Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}"/>
+              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle">
+                <StackPanel.OpacityMask><VisualBrush Visual="{Binding ElementName=mask}"/></StackPanel.OpacityMask>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="CardItem" TargetType="MenuItem">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="MenuItem">
+          <!-- Vurgu kutusu ve alttaki ayraç menünün iki kenarına kadar uzanır. -->
+          <Border x:Name="b" Background="Transparent" BorderBrush="{DynamicResource Hover}" BorderThickness="0,0,0,1" Padding="12,5">
+            <ContentPresenter ContentSource="Header" HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+            <Trigger Property="Tag" Value="Last"><Setter TargetName="b" Property="BorderThickness" Value="0"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <!-- Metin kutularında Windows'un beyaz kes/kopyala/yapıştır menüsü yerine. -->
+    <ContextMenu x:Key="TextMenu" Style="{StaticResource CardMenu}">
+      <MenuItem Style="{StaticResource CardItem}" Command="ApplicationCommands.Cut" Header="{Binding [Cut], Source={x:Static k:L.I}}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+      <MenuItem Style="{StaticResource CardItem}" Command="ApplicationCommands.Copy" Header="{Binding [Copy], Source={x:Static k:L.I}}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+      <MenuItem Style="{StaticResource CardItem}" Tag="Last" Command="ApplicationCommands.Paste" Header="{Binding [Paste], Source={x:Static k:L.I}}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+    </ContextMenu>
+
+    <!-- İpucu balonları. -->
+    <Style TargetType="ToolTip">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontSize" Value="12"/>
+      <Setter Property="HasDropShadow" Value="True"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ToolTip">
+          <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Hover}" BorderThickness="1" CornerRadius="{DynamicResource R6}" Padding="9,5" MaxWidth="420">
+            <ContentPresenter>
+              <ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style></ContentPresenter.Resources>
+            </ContentPresenter>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
+    <!-- Oyun sayfasındaki küçük görseller: mavi Windows vurgusu yok. -->
+    <Style x:Key="Thumbnail" TargetType="ListBoxItem">
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <ContentPresenter x:Name="c"/>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="c" Property="Opacity" Value="0.82"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
     <Style x:Key="SortItem" TargetType="MenuItem">
       <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="MenuItem">
-          <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource R8}" Padding="10,8" Margin="0,0,0,2">
+          <Border x:Name="b" Background="Transparent" BorderBrush="{DynamicResource Hover}" BorderThickness="0,1,0,0" Padding="10,7">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <ContentPresenter ContentSource="Icon" VerticalAlignment="Center" Margin="0,0,10,0"/>

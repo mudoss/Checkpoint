@@ -604,13 +604,13 @@ public partial class Library : UserControl
     private void SetupGameMenu()
     {
         Game? target = null;
-        var menu = new ContextMenu { Style = (Style)FindResource("SortMenu") };
+        var menu = new ContextMenu { Style = (Style)FindResource("CardMenu") };
         var play = new MenuItem { Foreground = new SolidColorBrush(Color.FromRgb(0x07, 0xCC, 0x00)) };
         var edit = new MenuItem();
         var images = new MenuItem();
-        var delete = new MenuItem { Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7B, 0x72)) };
+        var delete = new MenuItem { Tag = "Last", Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7B, 0x72)) };
         menu.Items.Add(play); menu.Items.Add(edit); menu.Items.Add(images); menu.Items.Add(delete);
-        foreach (var item in new[] { play, edit, images, delete }) item.Style = (Style)FindResource("SortItem");
+        foreach (var item in new[] { play, edit, images, delete }) item.Style = (Style)FindResource("CardItem");
 
         void Prepare(Game? g, ContextMenuEventArgs e)
         {
@@ -1310,11 +1310,13 @@ public partial class Library : UserControl
     // Başarım listesinde sağ tık: manuel aç, kilitle ya da işareti sil.
     private void SetupAchievementMenu()
     {
-        var menu = new ContextMenu();
+        // Oyun görselindeki sağ tık menüsüyle aynı görünüm.
+        var menu = new ContextMenu { Style = (Style)FindResource("CardMenu") };
         var mark = new MenuItem();
         var lockItem = new MenuItem();
-        var clear = new MenuItem();
+        var clear = new MenuItem { Tag = "Last" };
         menu.Items.Add(mark); menu.Items.Add(lockItem); menu.Items.Add(clear);
+        foreach (var item in new[] { mark, lockItem, clear }) item.Style = (Style)FindResource("CardItem");
         AchList.ContextMenu = menu;
         AchList.ContextMenuOpening += (_, e) =>
         {
@@ -1326,6 +1328,8 @@ public partial class Library : UserControl
             mark.Visibility = _contextAchievement.Unlocked ? Visibility.Collapsed : Visibility.Visible;
             lockItem.Visibility = _contextAchievement.Unlocked ? Visibility.Visible : Visibility.Collapsed;
             clear.Visibility = Manual.For(Selected).ContainsKey(_contextAchievement.Id) ? Visibility.Visible : Visibility.Collapsed;
+            // En alttaki görünen seçeneğin altında ayraç çizilmez.
+            mark.Tag = lockItem.Tag = clear.Visibility == Visibility.Visible ? null : "Last";
         };
         mark.Click += (_, _) => SetManual(true);
         lockItem.Click += (_, _) => SetManual(false);

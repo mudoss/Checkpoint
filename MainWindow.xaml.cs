@@ -12,6 +12,7 @@ public partial class MainWindow : Window
 
     private readonly Settings _settings = Settings.Current;
     private double _scale = 1;
+    private bool _maximized; // simge durumuna küçültülse de büyütülmüş hali hatırlanır
 
     public MainWindow()
     {
@@ -22,7 +23,12 @@ public partial class MainWindow : Window
         MaxButton.Click += (_, _) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
         CloseButton.Click += (_, _) => Close();
         // Özel başlık çubuğunda büyütülen pencere ekran dışına taşar; kenar payı eklenir.
-        StateChanged += (_, _) => Root.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
+        StateChanged += (_, _) =>
+        {
+            FitMaximized();
+            if (WindowState != WindowState.Minimized) _maximized = WindowState == WindowState.Maximized;
+        };
+        RestoreSize();
         TabGames.Checked += (_, _) => Show(false);
         TabSettings.Checked += (_, _) => Show(true);
         SettingsPage.HotKeyChanged += RegisterHotKey;
@@ -45,6 +51,34 @@ public partial class MainWindow : Window
             Width = Math.Min(SystemParameters.WorkArea.Width * 0.95, 1120 * scale);
             Height = Math.Min(SystemParameters.WorkArea.Height * 0.95, 740 * scale);
         }
+    }
+
+    private void FitMaximized() => Root.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
+
+    private void RestoreSize()
+    {
+        if (_settings.WindowWidth > 0 && _settings.WindowHeight > 0)
+        {
+            // Ekran küçüldüyse pencere dışarı taşmaz.
+            Width = Math.Max(MinWidth, Math.Min(_settings.WindowWidth, SystemParameters.WorkArea.Width));
+            Height = Math.Max(MinHeight, Math.Min(_settings.WindowHeight, SystemParameters.WorkArea.Height));
+        }
+        if (!_settings.WindowMaximized) return;
+        _maximized = true;
+        WindowState = WindowState.Maximized;
+        FitMaximized(); // gösterilmemiş pencerede StateChanged gelmeyebilir
+    }
+
+    private void SaveSize()
+    {
+        // Tepside başlayıp hiç açılmamış pencerenin ölçüsü yoktur; kayıtlı boyut korunur.
+        if (ActualWidth <= 0) return;
+        var size = WindowState == WindowState.Normal ? new Size(ActualWidth, ActualHeight) : RestoreBounds.Size;
+        if (size.IsEmpty) return;
+        _settings.WindowWidth = size.Width;
+        _settings.WindowHeight = size.Height;
+        _settings.WindowMaximized = _maximized;
+        _settings.Save();
     }
 
     private void Show(bool settings)
@@ -104,6 +138,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
+        SaveSize(); // tepsiye gizlenirken de, çıkışta da
         if (!((App)Application.Current).Exiting && _settings.CloseToTray) { e.Cancel = true; Hide(); }
         base.OnClosing(e);
     }

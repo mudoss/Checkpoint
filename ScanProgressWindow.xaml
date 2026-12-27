@@ -7,7 +7,7 @@
   <Border BorderBrush="#2EFFFFFF" BorderThickness="1.5" Background="{DynamicResource Panel}">
     <StackPanel Margin="20,14,20,18">
       <DockPanel>
-        <Image Source="Checkpoint26.png" Width="22" Height="22" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <Image Source="Checkpoint.png" Width="30" Height="30" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
         <TextBlock Text="{Binding [BuildingConfigs], Source={x:Static k:L.I}}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </DockPanel>
       <TextBlock x:Name="Detail" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,12,0,8" MinHeight="16"/>

@@ -7,10 +7,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.1.0</Version>
+    <Version>1.3.0</Version>
+    <Company>mudoss</Company>
+    <Authors>mudoss</Authors>
+    <Product>Checkpoint</Product>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Checkpoint.ico"/>
+    <Resource Include="Checkpoint.ico"/><Resource Include="Tray.ico"/>
     <Resource Include="Checkpoint.png"/>
     <Resource Include="Checkpoint26.png"/>
     <Resource Include="Checkpoint64.png"/>

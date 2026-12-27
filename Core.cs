@@ -173,6 +173,9 @@ public sealed class L : INotifyPropertyChanged
         ["MarkUnlocked"] = ("Manuel aç", "Mark as unlocked"),
         ["MarkLocked"] = ("Kilidi kaldır", "Mark as locked"),
         ["MarkClear"] = ("Manuel işareti sil", "Clear manual mark"),
+        ["Cut"] = ("Kes", "Cut"),
+        ["Copy"] = ("Kopyala", "Copy"),
+        ["Paste"] = ("Yapıştır", "Paste"),
         ["Folders"] = ("İzlenen klasörler", "Watched folders"),
         ["FolderAdd"] = ("Klasör ekle", "Add folder"),
         ["FolderClear"] = ("Temizle", "Clear"),
@@ -284,6 +287,10 @@ public sealed class Settings
     public static bool Frozen { get; set; }
     public HashSet<string> Ignored { get; set; } = new();
     public int ToastScale { get; set; } = 1;
+    // Ana pencerenin son kapatıldığındaki boyutu; 0 ise varsayılan boyut kullanılır.
+    public double WindowWidth { get; set; }
+    public double WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; }
     public int ToastDuration { get; set; } = 5;
     // Eski ayarlarda bu alan 0/1/2 (3/5/8 sn) idi; yeni değer 3–7 saniyedir.
     [System.Text.Json.Serialization.JsonIgnore]

@@ -1,5 +1,6 @@
 using System.IO;
 using Microsoft.Win32;
+using Controls = System.Windows.Controls;
 using Forms = System.Windows.Forms;
 
 namespace Checkpoint;
@@ -8,7 +9,13 @@ public sealed class Tray : IDisposable
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-    private readonly Forms.NotifyIcon _icon = new() { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!), Text = "Checkpoint", Visible = true };
+    private readonly Forms.NotifyIcon _icon = new() { Icon = TrayIcon(), Text = "Checkpoint", Visible = true };
+    // Tepsi için .ico içinden ekran ölçeğine uygun boyutu seç (32px'i küçültmek bulanıklaştırır).
+    private static System.Drawing.Icon TrayIcon()
+    {
+        using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Tray.ico")).Stream;
+        return new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize);
+    }
     private static Forms.NotifyIcon? _instance;
     private static Action? _balloonClick;
 
@@ -28,55 +35,55 @@ public sealed class Tray : IDisposable
         _games = games; _play = play; _settings = settings;
         _instance = _icon;
         _icon.BalloonTipClicked += (_, _) => { var click = _balloonClick; _balloonClick = null; click?.Invoke(); };
-        // Menü ölçeği: daha büyük yazı, simge ve satır aralığı.
-        var menu = new Forms.ContextMenuStrip
-        {
-            BackColor = System.Drawing.Color.FromArgb(23, 26, 33), ForeColor = System.Drawing.Color.FromArgb(236, 237, 241),
-            Renderer = new TrayRenderer(),
-            Font = new System.Drawing.Font("Segoe UI", 11f),
-            ImageScalingSize = new System.Drawing.Size(20, 20),
-        };
-        void RebuildMenu()
-        {
-            // Menü kapalıyken yenile: NotifyIcon ilk açılışta gerçek menü yüksekliğini bilsin.
-            foreach (var old in menu.Items.Cast<Forms.ToolStripItem>().ToArray())
-            {
-                if (old is Forms.ToolStripMenuItem oldMenuItem) oldMenuItem.Image?.Dispose();
-                old.Dispose();
-            }
-            menu.Items.Clear();
-            foreach (var g in _games().ToList()) menu.Items.Add(GameItem(g));
-            if (menu.Items.Count > 0) menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(L.I["Settings"], null, (_, _) => _settings());
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(L.I["Exit"], null, (_, _) => exit());
-        }
-
-        // İlk sağ tıklamadan önce menüyü tam içerikle ve doğru boyutla hazırla.
-        RebuildMenu();
-        // Oyun listesi güncelse, bir sonraki açılış için menü kapandıktan sonra yenile.
-        menu.Closed += (_, _) => RebuildMenu();
-        _icon.ContextMenuStrip = menu;
+        // Sağ tıkta uygulamanın kendi menü stili açılır (hover ve ayraçlar kenardan kenara).
+        _icon.MouseUp += (_, e) => { if (e.Button == Forms.MouseButtons.Right) ShowMenu(exit); };
         _icon.DoubleClick += (_, _) => open();
     }
 
-    private Forms.ToolStripMenuItem GameItem(Game g)
+    private void ShowMenu(Action exit)
     {
-        // '&' menüde kısayol işareti sayılır: oyun adında çift yazılır.
-        var item = new Forms.ToolStripMenuItem(g.Name.Replace("&", "&&"));
+        var app = System.Windows.Application.Current;
+        var menu = new Controls.ContextMenu
+        {
+            Style = (System.Windows.Style)app.FindResource("CardMenu"),
+            Placement = Controls.Primitives.PlacementMode.MousePoint,
+        };
+        void Add(object header, Action click, bool last = false)
+        {
+            var item = new Controls.MenuItem { Header = header, Style = (System.Windows.Style)app.FindResource("CardItem"), Tag = last ? "Last" : null };
+            item.Click += (_, _) => click();
+            menu.Items.Add(item);
+        }
+        foreach (var g in _games().ToList()) Add(GameHeader(g), () => _play(g));
+        Add(L.I["Settings"], _settings);
+        Add(L.I["Exit"], exit, last: true);
+        menu.IsOpen = true;
+        // Öne alınmazsa menü dışına tıklayınca kapanmaz.
+        if (System.Windows.PresentationSource.FromVisual(menu) is System.Windows.Interop.HwndSource source)
+            SetForegroundWindow(source.Handle);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr handle);
+
+    private static object GameHeader(Game g)
+    {
+        var row = new Controls.StackPanel { Orientation = Controls.Orientation.Horizontal };
         try
         {
             using var icon = System.Drawing.Icon.ExtractAssociatedIcon(g.ExePath);
             if (icon != null)
-            {
-                using var source = icon.ToBitmap();
-                item.Image = new System.Drawing.Bitmap(source, 20, 20);
-            }
+                row.Children.Add(new Controls.Image
+                {
+                    Width = 20, Height = 20, Margin = new System.Windows.Thickness(0, 0, 9, 0),
+                    Source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle,
+                        System.Windows.Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions()),
+                });
         }
         // Simge alınamazsa oyun simgesiz görünür.
         catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception) { }
-        item.Click += (_, _) => _play(g);
-        return item;
+        row.Children.Add(new Controls.TextBlock { Text = g.Name, VerticalAlignment = System.Windows.VerticalAlignment.Center });
+        return row;
     }
 
     public static bool AutoStart
@@ -140,64 +147,4 @@ public sealed class Tray : IDisposable
     }
 
     public void Dispose() { _instance = null; _icon.Visible = false; _icon.Dispose(); }
-}
-
-// Tepsi menüsü için koyu temaya uygun renkler.
-internal sealed class TrayColors : Forms.ProfessionalColorTable
-{
-    private static readonly System.Drawing.Color Back = System.Drawing.Color.FromArgb(23, 26, 33);
-    private static readonly System.Drawing.Color Hover = System.Drawing.Color.FromArgb(39, 42, 52);
-    // Üzerine gelinen satır koyu gri bir kutu alır; yazı hafifçe parlar.
-    public static readonly System.Drawing.Color Highlight = Hover;
-    public static readonly System.Drawing.Color HighlightText = System.Drawing.Color.White;
-    public override System.Drawing.Color ToolStripDropDownBackground => Back;
-    public override System.Drawing.Color ImageMarginGradientBegin => Back;
-    public override System.Drawing.Color ImageMarginGradientMiddle => Back;
-    public override System.Drawing.Color ImageMarginGradientEnd => Back;
-    public override System.Drawing.Color MenuBorder => Hover;
-    public override System.Drawing.Color MenuItemBorder => Highlight;
-    public override System.Drawing.Color MenuItemSelected => Highlight;
-    public override System.Drawing.Color MenuItemSelectedGradientBegin => Highlight;
-    public override System.Drawing.Color MenuItemSelectedGradientEnd => Highlight;
-    public override System.Drawing.Color MenuItemPressedGradientBegin => Highlight;
-    public override System.Drawing.Color MenuItemPressedGradientEnd => Highlight;
-    public override System.Drawing.Color SeparatorDark => Hover;
-    public override System.Drawing.Color SeparatorLight => Hover;
-}
-
-// Soldaki simge şeridi ve kenarlık dahil her yeri koyu çizer.
-internal sealed class TrayRenderer : Forms.ToolStripProfessionalRenderer
-{
-    private static readonly System.Drawing.Color Border = System.Drawing.Color.FromArgb(39, 42, 52);
-
-    public TrayRenderer() : base(new TrayColors()) { RoundedEdges = false; }
-
-    protected override void OnRenderToolStripBorder(Forms.ToolStripRenderEventArgs e)
-    {
-        if (e.ToolStrip is Forms.ToolStripDropDownMenu)
-        {
-            using var pen = new System.Drawing.Pen(Border);
-            e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
-        }
-        else base.OnRenderToolStripBorder(e);
-    }
-
-    // Üzerine gelinen satır koyu gri boyanır.
-    protected override void OnRenderMenuItemBackground(Forms.ToolStripItemRenderEventArgs e)
-    {
-        if (e.Item is Forms.ToolStripMenuItem && (e.Item.Selected || e.Item.Pressed))
-        {
-            using var brush = new System.Drawing.SolidBrush(TrayColors.Highlight);
-            e.Graphics.FillRectangle(brush, new System.Drawing.Rectangle(0, 0, e.Item.Width, e.Item.Height));
-            return;
-        }
-        base.OnRenderMenuItemBackground(e);
-    }
-
-    // Seçili satırın yazısı biraz daha parlak çizilir.
-    protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
-    {
-        if (e.Item is Forms.ToolStripMenuItem item && (item.Selected || item.Pressed)) e.TextColor = TrayColors.HighlightText;
-        base.OnRenderItemText(e);
-    }
 }

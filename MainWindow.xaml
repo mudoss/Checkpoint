@@ -10,11 +10,11 @@
     <Border DockPanel.Dock="Top" Height="56" Background="{DynamicResource Panel}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
-          <Button x:Name="MinButton" Width="46" Height="32" Padding="0" Background="Transparent"><Path Data="M0,0 H10" Stroke="{DynamicResource Text}" StrokeThickness="1"/></Button>
-          <Button x:Name="MaxButton" Width="46" Height="32" Padding="0" Background="Transparent"><Path Data="M0,0 H9 V9 H0 Z" Stroke="{DynamicResource Text}" StrokeThickness="1"/></Button>
-          <Button x:Name="CloseButton" Width="46" Height="32" Padding="0" Background="Transparent"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Text}" StrokeThickness="1"/></Button>
+          <Button x:Name="MinButton" Width="46" Height="32" Style="{StaticResource Caption}"><Path Data="M0,0 H10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1"/></Button>
+          <Button x:Name="MaxButton" Width="46" Height="32" Style="{StaticResource Caption}"><Path Data="M0,0 H9 V9 H0 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1"/></Button>
+          <Button x:Name="CloseButton" Width="46" Height="32" Style="{StaticResource CaptionClose}"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1"/></Button>
         </StackPanel>
-        <Image Source="Checkpoint26.png" Width="26" Height="26" Margin="20,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <Image Source="Checkpoint.png" Width="36" Height="36" Margin="16,0,8,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
         <TextBlock Text="Checkpoint" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,36,0"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" WindowChrome.IsHitTestVisibleInChrome="True">
           <RadioButton x:Name="TabGames" Style="{StaticResource Tab}" GroupName="tab" IsChecked="True" Content="{Binding [Library], Source={x:Static k:L.I}}"/>

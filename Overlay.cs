@@ -74,6 +74,10 @@ public sealed class Overlay : Window
         // Tüm satırlar baştan oluşur; aşağı kaydırınca ikonların yüklenmemesi sorununu önler.
         VirtualizingPanel.SetIsVirtualizing(_list, false);
         _list.SelectionChanged += (_, _) => ShowDetail();
+        // Uygulamanın diğer sağ tık menüleriyle aynı görünüm.
+        _menu.Style = (Style)Application.Current.Resources["CardMenu"];
+        foreach (var item in new[] { _markItem, _lockItem, _clearItem }) item.Style = (Style)Application.Current.Resources["CardItem"];
+        _clearItem.Tag = "Last";
         _list.ContextMenu = _menu;
         _list.ContextMenuOpening += OnMenuOpening;
         _markItem.Click += (_, _) => SetManual(true);
@@ -372,6 +376,7 @@ public sealed class Overlay : Window
         _markItem.Visibility = _contextAchievement.Unlocked ? Visibility.Collapsed : Visibility.Visible;
         _lockItem.Visibility = _contextAchievement.Unlocked ? Visibility.Visible : Visibility.Collapsed;
         _clearItem.Visibility = Manual.For(_game).ContainsKey(_contextAchievement.Id) ? Visibility.Visible : Visibility.Collapsed;
+        _markItem.Tag = _lockItem.Tag = _clearItem.Visibility == Visibility.Visible ? null : "Last";
     }
 
     private void SetManual(bool unlocked)
