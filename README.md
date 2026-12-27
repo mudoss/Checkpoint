@@ -1,5 +1,7 @@
 # Checkpoint
 
+![Preview](ach-demo.png)
+
 A modern Windows desktop application for tracking and managing game achievements and libraries.
 
 ## What It Is Used For
@@ -13,6 +15,24 @@ Checkpoint serves as a centralized hub for PC gamers to track their game complet
 - **🎮 Library Management**: Automatic game scanner to effortlessly organize your game library.
 - **🖼️ Custom Cover Art**: Personalize your game tiles and covers.
 - **📊 Detailed Statistics**: Track overall completion percentages and playtime counters.
+
+---
+
+## Screenshots / Previews
+
+![Preview](ach-demo.png)
+
+![Preview](Checkpoint.png)
+
+![Preview](Checkpoint26.png)
+
+![Preview](Checkpoint64.png)
+
+![Preview](screenshots/screenshot_1.png)
+
+![Preview](screenshots/screenshot_2.png)
+
+![Preview](screenshots/screenshot_3.png)
 
 ---
 
