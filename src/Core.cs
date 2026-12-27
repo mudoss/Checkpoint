@@ -87,7 +87,7 @@ public sealed class L : INotifyPropertyChanged
         ["Scan"] = ("Oyunları bul", "Find games"),
         ["Add"] = ("Oyun ekle", "Add game"),
         ["Empty"] = ("Henüz oyun yok", "No games yet"),
-        ["EmptyHint"] = ("Aşağıdaki düğmeye basın; bilgisayarınızdaki Steam, Ubisoft, EA ve GOG oyunları aranır. Bulunmayan oyunu \"Oyun ekle\" ile exe dosyasını seçerek ekleyebilirsiniz.", "Press the button to search this PC for Steam, Ubisoft, EA and GOG games. Add anything missing with \"Add game\"."),
+        ["EmptyHint"] = ("Aşağıdaki düğmeye basın; bilgisayarınızdaki emülatör kayıt klasörleri taranır. Bulunmayan oyunu \"Oyun ekle\" ile exe dosyasını seçerek ekleyebilirsiniz.", "Press the button to scan the emulator save folders on this PC. Add anything missing with \"Add game\"."),
         ["ByName"] = ("Ada göre", "By name"),
         ["ByProgress"] = ("İlerlemeye göre", "By progress"),
         ["BackGames"] = ("←  Oyunlar", "←  Games"),

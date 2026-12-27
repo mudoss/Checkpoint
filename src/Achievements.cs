@@ -77,7 +77,7 @@ public static class AchievementService
     // Aynı oyun için eşzamanlı istekler tek indirmeyi paylaşır; her çağıran kendi kopyasını alır.
     private static async Task<List<Achievement>> SchemaAsync(Game game, string lang, string key)
     {
-        var request = $"{game.AppId}|{game.EaSet}|{game.SaveFile}|{game.SavePath}|{lang}";
+        var request = $"{game.AppId}|{game.SavePath}|{lang}";
         var shared = Pending.GetOrAdd(request, _ => new(() => GetCoreAsync(game, lang, key)));
         try { return JsonSerializer.Deserialize<List<Achievement>>(JsonSerializer.Serialize(await shared.Value)) ?? new(); }
         finally { Pending.TryRemove(request, out _); }
@@ -85,10 +85,6 @@ public static class AchievementService
 
     private static async Task<List<Achievement>> GetCoreAsync(Game game, string lang, string key)
     {
-        if (game.EaSet.Length > 0)
-            return Ea.Items(game).Select(i => new Achievement { Id = i.Id, Name = i.Name, Description = i.Description, Icon = i.Icon.Length > 0 ? i.Icon : null }).ToList();
-        if (Official.IsGog(game.SaveFile)) return Official.GogSchema(game.SaveFile);
-        if (Official.IsUbisoft(game.SaveFile)) return Official.UbisoftSchema(game.SaveFile, UbisoftLocale(lang));
         var steamLang = lang;
         var cache = uint.TryParse(game.AppId, out var id)
             ? Path.Combine(Settings.Dir, "cache", $"{id}_{steamLang}.json") : null;
@@ -142,11 +138,6 @@ public static class AchievementService
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error($"Önbellek yazılamadı: {cache}", e); }
     }
-
-    private static string UbisoftLocale(string steam) => steam switch
-    {
-        "turkish" => "tr", "german" => "de", "french" => "fr", "spanish" => "es", "russian" => "ru", _ => "en",
-    };
 
     // IPlayerService/GetGameAchievements anahtar istemez.
     private static async Task<List<Achievement>> FetchKeylessAsync(uint id, string lang)

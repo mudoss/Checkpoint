@@ -87,12 +87,11 @@ public static class Scanner
         foreach (var root in Settings.Current.ExtraSaves.Where(Directory.Exists).Where(r => !Tracker.IsMuted(r)))
             if (new[] { "achievements.json", "achievements.ini", "achievements.cfg" }.Any(n => File.Exists(Path.Combine(root, n))))
                 games.Add(new Game { SavePath = root, Name = Path.GetFileName(root) });
-        games.AddRange(Official.Find());
         games.AddRange(Emulators.Find());
         return games;
     }
 
-    public static string Key(Game g) => g.SaveFile.Length > 0 ? g.SaveFile + g.EaSet : g.AppId.Length > 0 ? g.AppId : g.SavePath;
+    public static string Key(Game g) => g.AppId.Length > 0 ? g.AppId : g.SavePath;
 
     // Seçilen klasörün kendisi ve her alt klasörü bir oyun sayılır.
     // knownExes: içinde bunlardan biri bulunan klasör zaten biliniyor, yeniden gezilmez.

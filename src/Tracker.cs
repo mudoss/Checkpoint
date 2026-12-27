@@ -96,21 +96,6 @@ public sealed class Tracker
         WatchNewGames();
         WatchMissingRoots();
         WatchGameFolders();
-        foreach (var dir in _games.Select(g => Path.GetDirectoryName(g.SaveFile)).Distinct())
-        {
-            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) continue;
-            AddWatcher(dir, w =>
-            {
-                w.Filters.Add("*.spool");
-                w.Filters.Add(Ea.LogName);
-                w.Filters.Add("gameplay.db*"); // SQLite değişiklikleri -wal dosyasına da yazar
-                FileSystemEventHandler changed = (_, e) => _ui.BeginInvoke(() =>
-                    Handle(e.FullPath.EndsWith("-wal") || e.FullPath.EndsWith("-journal") ? e.FullPath[..e.FullPath.LastIndexOf('-')] : e.FullPath));
-                w.Changed += changed;
-                w.Created += changed;
-                w.Renamed += (s, e) => changed(s, e);
-            });
-        }
     }
 
     // İzleyici kurar; erişilemeyen ya da aniden kalkan klasör taramayı ve izlemeyi bozmaz.
@@ -262,7 +247,7 @@ public sealed class Tracker
         if (!_reading) _ = Drain();
     }
 
-    private static string SourceOf(Game g) => g.AppId + "|" + g.SavePath + "|" + g.SaveFile;
+    private static string SourceOf(Game g) => g.AppId + "|" + g.SavePath;
 
     private async Task Drain()
     {
@@ -332,7 +317,6 @@ public sealed class Tracker
     {
         var dirs = new List<string>();
         if (uint.TryParse(g.AppId, out _)) dirs.AddRange(Roots.Select(r => Path.Combine(r, g.AppId)));
-        if (g.SaveFile.Length > 0) return new[] { g.SaveFile };
         if (g.SavePath.Length > 0) dirs.Add(g.SavePath);
         var names = new[] { "achievements.json", "achievements.ini", "achievements.cfg", "stats.bin", "user_stats.ini", "stats.ini",
             Path.Combine("Stats", "achievements.ini"), Path.Combine("SteamData", "user_stats.ini"),
@@ -356,58 +340,29 @@ public sealed class Tracker
         // İzlenen kayıt dosyası hatasız okunduysa açık/kilitli durumun tek kaynağı odur.
         var fromSave = false;
         var earned = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        if (g.EaSet.Length > 0)
+        var files = Files(g).Where(File.Exists).ToList();
+        fromSave = files.Count > 0;
+        foreach (var file in files)
         {
-            // Günlük ya da önbellek okunamazsa ok=false olur; bilinenler silinmez.
-            var eaItems = Ea.Items(g, out var eaOk);
-            foreach (var item in eaItems.Where(i => i.Earned)) earned[item.Id] = true;
-            if (!eaOk) ok = false;
-            fromSave = ok && eaItems.Count > 0;
-        }
-        else
-        {
-            // Resmi kayıt dosyası geçici olarak yoksa (güncelleme, kilit) bilinenler korunur.
-            if (g.SaveFile.Length > 0 && !File.Exists(g.SaveFile)) ok = false;
-            var files = Files(g).Where(File.Exists).ToList();
-            fromSave = ok && files.Count > 0;
-            foreach (var file in files)
+            try
             {
-                try
+                using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+                var name = Path.GetFileName(file).ToLowerInvariant();
+                if (name == "stats.bin")
                 {
-                    if (Official.IsGog(file))
-                    {
-                        var gogIds = Official.GogUnlocked(file, out var gogOk);
-                        foreach (var id in gogIds) earned[id] = true;
-                        if (!gogOk) ok = false; // veritabanı açılamadı ya da meşgul: temizlik yapılmaz
-                        continue;
-                    }
-                    using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-                    var name = Path.GetFileName(file).ToLowerInvariant();
-                    if (Official.IsUbisoft(file))
-                    {
-                        using var raw = new MemoryStream();
-                        reader.BaseStream.CopyTo(raw);
-                        var ids = Official.Spool(raw.ToArray(), out var complete);
-                        if (!complete) ok = false; // yarım yazılmış spool: temizlik yapılmaz
-                        foreach (var id in ids) earned[id] = true;
-                        continue;
-                    }
-                    if (name == "stats.bin")
-                    {
-                        using var bytes = new MemoryStream();
-                        reader.BaseStream.CopyTo(bytes);
-                        foreach (var id in Formats.StatsBin(bytes.ToArray())) earned[id] = true;
-                        continue;
-                    }
-                    var text = reader.ReadToEnd();
-                    if (name.EndsWith(".json")) ReadJson(text, earned);
-                    else if (name.EndsWith(".cfg")) foreach (var id in Formats.UplayCfg(text)) earned[id] = true;
-                    else if (name == "user_stats.ini") foreach (var id in Formats.Tenoke(text)) earned[id] = true;
-                    else ReadIni(text, earned);
+                    using var bytes = new MemoryStream();
+                    reader.BaseStream.CopyTo(bytes);
+                    foreach (var id in Formats.StatsBin(bytes.ToArray())) earned[id] = true;
+                    continue;
                 }
-                // Yarım yazılmış dosya bir sonraki değişiklik olayında yeniden okunur.
-                catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { ok = false; Log.Error($"Kayıt okunamadı: {Path.GetFileName(file)}", e); }
+                var text = reader.ReadToEnd();
+                if (name.EndsWith(".json")) ReadJson(text, earned);
+                else if (name.EndsWith(".cfg")) foreach (var id in Formats.UplayCfg(text)) earned[id] = true;
+                else if (name == "user_stats.ini") foreach (var id in Formats.Tenoke(text)) earned[id] = true;
+                else ReadIni(text, earned);
             }
+            // Yarım yazılmış dosya bir sonraki değişiklik olayında yeniden okunur.
+            catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { ok = false; Log.Error($"Kayıt okunamadı: {Path.GetFileName(file)}", e); }
         }
         // Checkpoint'nın kendi belleği: kayıt dosyası silinse bile açılan başarımlar hatırlanır.
         var fileTimes = FileTimes(g);
@@ -438,8 +393,6 @@ public sealed class Tracker
     public static Dictionary<string, (double Value, double Max)> ReadProgress(Game g)
     {
         var result = new Dictionary<string, (double, double)>();
-        if (g.EaSet.Length > 0)
-            foreach (var i in Ea.Items(g).Where(i => !i.Earned && i.Total > 1)) result[i.Id] = (i.Progress, i.Total);
         foreach (var file in Files(g).Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) && File.Exists(f)))
         {
             try

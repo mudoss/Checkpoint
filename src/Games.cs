@@ -12,11 +12,9 @@ public sealed class Game : INotifyPropertyChanged
     private string _name = "", _appId = "", _customCover = "", _customBanner = "", _savePath = "";
 
     // Tüm alanlar değişince haber verir: liste, kayıt ve arayüz güncel kalır.
-    private string _exePath = "", _launchArgs = "", _eaSet = "", _saveFile = "";
+    private string _exePath = "", _launchArgs = "";
     public string ExePath { get => _exePath; set { if (_exePath == value) return; _exePath = value; Raise(nameof(ExePath)); } }
     public string LaunchArgs { get => _launchArgs; set { if (_launchArgs == value) return; _launchArgs = value; Raise(nameof(LaunchArgs)); } }
-    public string EaSet { get => _eaSet; set { if (_eaSet == value) return; _eaSet = value; Raise(nameof(EaSet)); } }
-    public string SaveFile { get => _saveFile; set { if (_saveFile == value) return; _saveFile = value; Raise(nameof(SaveFile)); } } // resmi istemci dosyası (spool / gameplay.db)
     private string _shortDescription = "", _genres = "", _developer = "", _publisher = "", _releaseDate = "", _website = "";
     public string ShortDescription { get => _shortDescription; set { if (_shortDescription == value) return; _shortDescription = value; Raise(nameof(ShortDescription)); } }
     public string Genres { get => _genres; set { if (_genres == value) return; _genres = value; Raise(nameof(Genres)); } }
@@ -116,20 +114,20 @@ public static class GameStore
             foreach (var e in doc.RootElement.EnumerateArray())
             {
                 if (e.ValueKind != JsonValueKind.Object) { changed = true; continue; }
-                // Kaldırılan Epic/Xbox hesap entegrasyonundan kalan kayıtları ve resmi Steam kayıtlarını atla.
-                if ((e.TryGetProperty("EpicSandbox", out var es) && es.ValueKind == JsonValueKind.String && (es.GetString() ?? "").Length > 0)
+                // Kaldırılan hesap ve resmi istemci entegrasyonlarından kalan kayıtları atla.
+                if ((e.TryGetProperty("SaveFile", out var sf) && sf.ValueKind == JsonValueKind.String && (sf.GetString() ?? "").Length > 0)
+                    || (e.TryGetProperty("EpicSandbox", out var es) && es.ValueKind == JsonValueKind.String && (es.GetString() ?? "").Length > 0)
                     || (e.TryGetProperty("XboxTitle", out var xt) && xt.ValueKind == JsonValueKind.String && (xt.GetString() ?? "").Length > 0)) { changed = true; continue; }
                 // Tek bozuk kayıt tüm listeyi boşaltmaz; diğer oyunlar korunur.
                 try
                 {
                     if (e.Deserialize<Game>() is not Game g) { changed = true; continue; }
                     // Elle düzenlenmiş dosyadaki boş alanlar listeyi bozmasın.
-                    g.Name ??= ""; g.AppId ??= ""; g.ExePath ??= ""; g.SavePath ??= ""; g.SaveFile ??= "";
-                    g.EaSet ??= ""; g.CustomCover ??= ""; g.CustomBanner ??= ""; g.LaunchArgs ??= ""; g.Screenshots ??= new();
+                    g.Name ??= ""; g.AppId ??= ""; g.ExePath ??= ""; g.SavePath ??= "";
+                    g.CustomCover ??= ""; g.CustomBanner ??= ""; g.LaunchArgs ??= ""; g.Screenshots ??= new();
                     g.Collection ??= ""; g.ShortDescription ??= ""; g.Genres ??= ""; g.Developer ??= "";
                     g.Publisher ??= ""; g.ReleaseDate ??= ""; g.Website ??= "";
                     g.ArtId ??= ""; g.CoverUrl ??= ""; g.BannerUrl ??= ""; g.HeroUrl ??= "";
-                    if (Path.GetFileName(g.SaveFile).StartsWith("UserGameStats_", StringComparison.OrdinalIgnoreCase)) { changed = true; continue; }
                     games.Add(g);
                 }
                 catch (JsonException ex) { Log.Error("Oyun kaydı okunamadı", ex); changed = true; }

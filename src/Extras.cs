@@ -369,13 +369,6 @@ public static class Backup
     private static readonly string[] SaveNames = { "achievements.json", "achievements.ini", "achievements.cfg", "stats.bin", "user_stats.ini", "stats.ini" };
     private static readonly string[] SavePatterns = { "achievements.*", "stats.bin", "user_stats.ini", "stats.ini" };
 
-    private static string[] OfficialRoots => new[]
-    {
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments),
-    }.Where(r => r.Length > 0).Select(r => Path.GetFullPath(r).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar).ToArray();
-
     public static void Create(string target)
     {
         using var stream = new FileStream(target, FileMode.Create);
@@ -418,15 +411,6 @@ public static class Backup
             using var saveWriter = new StreamWriter(saveMap.Open());
             saveWriter.Write(JsonSerializer.Serialize(roots));
         }
-        // Resmi istemci dosyaları: Ubisoft spool, GOG gameplay.db, EA günlüğü.
-        var official = GameStore.Load().Select(g => g.SaveFile).Where(f => f.Length > 0)
-            .SelectMany(f => new[] { f, f.EndsWith(".log", StringComparison.OrdinalIgnoreCase) ? Path.ChangeExtension(f, ".bak") : "" })
-            .Where(f => f.Length > 0 && File.Exists(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (official.Count == 0) return;
-        var map = zip.CreateEntry("official.json");
-        using (var writer = new StreamWriter(map.Open())) writer.Write(JsonSerializer.Serialize(official));
-        for (var i = 0; i < official.Count; i++)
-            zip.CreateEntryFromFile(official[i], $"official/{i}/{Path.GetFileName(official[i])}");
     }
 
     // Bilinen klasörlere yazılır; oyun kayıtlarının üzerine yazılmaz.
@@ -436,7 +420,6 @@ public static class Backup
         if (zip.GetEntry("games.json") == null && zip.GetEntry("settings.json") == null) throw new InvalidDataException();
         Directory.CreateDirectory(Settings.Dir);
         var appRoot = Path.GetFullPath(Settings.Dir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        var official = ReadList(zip, "official.json");
         // Eski yedeklerde klasör listesi yoktu; numaralar o zamanki sabit sıraya göre çözülür.
         var saves = ReadList(zip, "saves.json") ?? Tracker.LegacyRoots.ToList();
         foreach (var entry in zip.Entries)
@@ -454,16 +437,6 @@ public static class Backup
                 if (!path.StartsWith(appRoot, StringComparison.OrdinalIgnoreCase)) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 entry.ExtractToFile(path, true);
-                continue;
-            }
-            if (name.StartsWith("official/", StringComparison.Ordinal) && official != null)
-            {
-                var parts = name.Split('/', 3);
-                if (parts.Length != 3 || !int.TryParse(parts[1], out var i) || i < 0 || i >= official.Count) continue;
-                var path = Path.GetFullPath(official[i]);
-                if (!OfficialRoots.Any(r => path.StartsWith(r, StringComparison.OrdinalIgnoreCase)) || File.Exists(path)) continue;
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                entry.ExtractToFile(path);
                 continue;
             }
             var save = name.Split('/', 3);
