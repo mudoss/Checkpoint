@@ -1,7 +1,5 @@
 # Checkpoint
 
-![Preview](ach-demo.png)
-
 A modern Windows desktop application for tracking and managing game achievements and libraries.
 
 ## What It Is Used For
