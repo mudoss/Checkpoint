@@ -34,5 +34,15 @@ Checkpoint serves as a centralized hub for PC gamers to track their game complet
 
 ---
 
+
+---
+
+## 🌟 Shout Out & Support
+
+If you find **Checkpoint** helpful or use it to track your game achievements, please consider giving it a **Star (⭐)** on GitHub! It helps others discover the project and keeps development active.
+
+[![GitHub stars](https://img.shields.io/github/stars/mudoss/Checkpoint?style=social)](https://github.com/mudoss/Checkpoint/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/mudoss/Checkpoint?style=social)](https://github.com/mudoss/Checkpoint/network/members)
+
 ## License
 MIT License
