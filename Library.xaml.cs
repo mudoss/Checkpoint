@@ -600,21 +600,24 @@ public partial class Library : UserControl
         GameStore.Save(_games); // sırada bekleyen kayıt kaybolmaz
     }
 
-    // Oyun görselinde sağ tık: Düzenle, Görseller, Sil.
+    // Oyun görselinde sağ tık: Oynat, Düzenle, Görseller, Sil.
     private void SetupGameMenu()
     {
         Game? target = null;
         var menu = new ContextMenu { Style = (Style)FindResource("SortMenu") };
+        var play = new MenuItem { Foreground = new SolidColorBrush(Color.FromRgb(0x07, 0xCC, 0x00)) };
         var edit = new MenuItem();
         var images = new MenuItem();
         var delete = new MenuItem { Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7B, 0x72)) };
-        menu.Items.Add(edit); menu.Items.Add(images); menu.Items.Add(delete);
-        foreach (var item in new[] { edit, images, delete }) item.Style = (Style)FindResource("SortItem");
+        menu.Items.Add(play); menu.Items.Add(edit); menu.Items.Add(images); menu.Items.Add(delete);
+        foreach (var item in new[] { play, edit, images, delete }) item.Style = (Style)FindResource("SortItem");
 
         void Prepare(Game? g, ContextMenuEventArgs e)
         {
             target = g;
             if (g == null) { e.Handled = true; return; }
+            play.Header = L.I["Play"];
+            play.Visibility = g.ExePath.Length > 0 && File.Exists(g.ExePath) ? Visibility.Visible : Visibility.Collapsed;
             edit.Header = L.I["MenuEdit"];
             images.Header = L.I["MenuImages"];
             delete.Header = L.I["MenuDelete"];
@@ -628,6 +631,7 @@ public partial class Library : UserControl
         BannerImage.ContextMenu = menu;
         BannerImage.ContextMenuOpening += (_, e) => Prepare(Selected, e);
 
+        play.Click += (_, _) => { if (target is Game g) Play(g); };
         edit.Click += async (_, _) =>
         {
             if (target is not Game g) return;
@@ -1056,7 +1060,7 @@ public partial class Library : UserControl
             if (Stopped()) Log.Info("Tarama iptal edildi");
             else Report(100);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error("Tarama başarısız", e); MessageBox.Show(e.Message, "Checkpoint"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error("Tarama başarısız", e); ThemedDialog.Show(e.Message); }
         finally
         {
             window?.Finish();
@@ -1091,7 +1095,7 @@ public partial class Library : UserControl
 
     public bool PlayGame(Game g)
     {
-        if (g.ExePath.Length == 0 || !File.Exists(g.ExePath)) { MessageBox.Show(L.I["PlayMissing"], "Checkpoint"); return false; }
+        if (g.ExePath.Length == 0 || !File.Exists(g.ExePath)) { ThemedDialog.Show(L.I["PlayMissing"]); return false; }
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(g.ExePath)
@@ -1101,14 +1105,18 @@ public partial class Library : UserControl
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
         {
             Log.Error($"Oyun başlatılamadı: {g.Name}", e);
-            MessageBox.Show(L.I["PlayError"], "Checkpoint");
+            ThemedDialog.Show(L.I["PlayError"]);
             return false;
         }
     }
 
     private void Play()
     {
-        if (Selected is not Game g) return;
+        if (Selected is Game g) Play(g);
+    }
+
+    private void Play(Game g)
+    {
         // Oyun başlamadıysa pencere tepsiye gizlenmez.
         if (!PlayGame(g)) return;
         if (Settings.Current.MinimizeOnPlay && Window.GetWindow(this) is Window window) window.Hide();
@@ -1120,11 +1128,11 @@ public partial class Library : UserControl
         var dialog = new OpenFolderDialog();
         if (dialog.ShowDialog() != true) return;
         var exe = Scanner.LargestExe(dialog.FolderName);
-        if (exe == null) { MessageBox.Show(L.I["FindExeFail"], "Checkpoint"); return; }
+        if (exe == null) { ThemedDialog.Show(L.I["FindExeFail"]); return; }
         g.ExePath = exe;
         GameStore.Save(_games);
         _tracker.Restart();
-        MessageBox.Show($"{L.I["ExeFound"]}\n{exe}", "Checkpoint");
+        ThemedDialog.Show($"{L.I["ExeFound"]}\n{exe}");
     }
 
     private readonly SemaphoreSlim _metaGate = new(1, 1);

@@ -141,7 +141,7 @@ public sealed class L : INotifyPropertyChanged
         ["AutoDays"] = ("{0} gün", "{0} days"),
         ["DataDirD"] = ("Programın bilgileri sakladığı yer.", "Where the app stores data."),
         ["BackupCat"] = ("Diğer", "Other"),
-        ["SaveFolders"] = ("Kayıt klasörleri", "Save folders"),
+        ["SaveFolders"] = ("Klasörler", "Folders"),
         ["SaveFoldersD"] = ("Kayıt dosyalarının arandığı klasörler. Zili kapatınca o klasör sessize alınır; yeni klasör ekleyebilirsin.", "Folders where save files are searched. Turn the bell off to mute a folder; you can add new folders."),
         ["Missing"] = ("(Eksik)", "(Missing)"),
         ["MuteSave"] = ("Sessize al", "Mute"),

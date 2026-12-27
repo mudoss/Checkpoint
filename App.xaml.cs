@@ -24,9 +24,10 @@ public partial class App : System.Windows.Application
         // İlk açılışta "Windows ile başlat" açık gelir; sonrasında kullanıcının seçimine dokunulmaz.
         if (Settings.FirstRun)
         {
-            Tray.AutoStart = true;
+            Tray.RegisterAutoStart(); // Görev Yöneticisi'ndeki kapatma seçimi korunur
             Settings.Current.Save();
         }
+        else Tray.RepairAutoStart();
         Theme.Apply();
         // Eski sürümde dış dosyadan seçilen ses veri klasörüne kopyalanır.
         var settings = Settings.Current;

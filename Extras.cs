@@ -398,6 +398,9 @@ public static class Backup
         // Emülatör kayıtları; klasör sırası da yedeğe yazılır ki sonradan klasör eklenmesi geri yüklemeyi bozmasın.
         var roots = Tracker.AllRoots;
         var saved = 0;
+        // ZipArchiveMode.Create does not allow reading Entries/GetEntry.
+        // Track generated save paths locally to avoid duplicate entries safely.
+        var addedSaveEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < roots.Length; i++)
         {
             var root = roots[i];
@@ -406,7 +409,7 @@ public static class Backup
                 foreach (var file in Directory.EnumerateFiles(root, pattern, options))
                 {
                     var entry = $"saves/{i}/{Path.GetRelativePath(root, file).Replace('\\', '/')}";
-                    if (zip.GetEntry(entry) == null) { zip.CreateEntryFromFile(file, entry); saved++; }
+                    if (addedSaveEntries.Add(entry)) { zip.CreateEntryFromFile(file, entry); saved++; }
                 }
         }
         if (saved > 0)

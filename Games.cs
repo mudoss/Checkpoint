@@ -34,7 +34,7 @@ public sealed class Game : INotifyPropertyChanged
     public string HeroUrl { get => _heroUrl; set { if (_heroUrl == value) return; _heroUrl = value; Raise(nameof(HeroUrl)); Raise(nameof(HeroImage)); } }
     [JsonIgnore] private string Art => ArtId.Length > 0 ? ArtId : AppId;
     [JsonIgnore] public string? HeroImage => HeroUrl.Length > 0 ? ToUri(HeroUrl) : uint.TryParse(Art, out var id)
-        ? $"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/library_hero.jpg" : Banner;
+        ? SteamArtwork.Candidates(id.ToString(), "library_hero.jpg", BannerUrl).FirstOrDefault() : Banner;
     public string Name { get => _name; set { if (_name == value) return; _name = value; Raise(nameof(Name)); } }
     public string AppId { get => _appId; set { value = (value ?? "").Trim(); if (_appId == value) return; _appId = value; Raise(nameof(AppId)); Raise(nameof(Cover)); Raise(nameof(Banner)); Raise(nameof(HeroImage)); } }
     public string CustomCover { get => _customCover; set { if (_customCover == value) return; _customCover = value; Raise(nameof(CustomCover)); Raise(nameof(Cover)); } }
@@ -64,7 +64,7 @@ public sealed class Game : INotifyPropertyChanged
     [JsonIgnore] public DateTime SortPlayed => LastPlayed ?? DateTime.MinValue;
     [JsonIgnore] public string? Banner => File.Exists(CustomBanner) ? new Uri(CustomBanner, UriKind.Absolute).AbsoluteUri
         : BannerUrl.Length > 0 ? ToUri(BannerUrl)
-        : uint.TryParse(Art, out var id) ? $"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/header.jpg" : null;
+        : uint.TryParse(Art, out var id) ? SteamArtwork.Candidates(id.ToString(), "header.jpg").FirstOrDefault() : null;
 
     [JsonIgnore]
     public string Played => Seconds < 60 ? "" : Seconds < 3600 ? $"{Seconds / 60} {L.I["MinuteShort"]}" : $"{Seconds / 3600} {L.I["HourShort"]}";
@@ -73,7 +73,7 @@ public sealed class Game : INotifyPropertyChanged
     [JsonIgnore] public string? Cover =>
         File.Exists(CustomCover) ? new Uri(CustomCover, UriKind.Absolute).AbsoluteUri
         : CoverUrl.Length > 0 ? ToUri(CoverUrl)
-        : uint.TryParse(Art, out var id) ? $"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/library_600x900.jpg"
+        : uint.TryParse(Art, out var id) ? SteamArtwork.Candidates(id.ToString(), "library_600x900.jpg", BannerUrl).FirstOrDefault()
         : null;
 
     private static string ToUri(string path) =>

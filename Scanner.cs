@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Checkpoint;
 
-public sealed record GameMeta(string Description, string Genres, string Developer, string Publisher, string ReleaseDate, string Website, string[] Screenshots, string Header = "", string Capsule = "", string Hero = "");
+public sealed record GameMeta(string Description, string Genres, string Developer, string Publisher, string ReleaseDate, string Website, string[] Screenshots, string Header = "", string Capsule = "", string Hero = "", string Name = "");
 
 // Exe aramasında klasör ağacı bir tur boyunca bir kez gezilir; her oyun için yeniden dolaşılmaz.
 public sealed class FolderIndex
@@ -57,7 +57,8 @@ public sealed class FolderIndex
 // Emülatör kayıt klasörlerinden ve oyun klasörlerinden oyun bulur.
 public static class Scanner
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private const string SteamGridDbApi = "https://www.steamgriddb.com/api/v2";
     private static readonly string[] NotGames = { "unins", "setup", "crash", "redist", "vcredist", "dxsetup", "easyanticheat", "launcher_helper" };
 
     public static string? AppIdFromPath(string root, string file)
@@ -190,21 +191,28 @@ public static class Scanner
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
     }
 
-    // Steam mağazasından kısa açıklama, tür, geliştirici, yayıncı ve çıkış tarihi.
+    // Steam mağazasından metadata ve mağazanın gerçekten yayımladığı görsel URL'lerini alır.
     public static async Task<GameMeta?> MetaAsync(string appId, string lang)
     {
         try
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(
-                $"https://store.steampowered.com/api/appdetails?appids={appId}&l={lang}&filters=basic,genres,release_date,developers,publishers,screenshots,website,header_image,capsule_image,library_hero,background_raw"));
-            var app = doc.RootElement.GetProperty(appId);
-            if (!app.GetProperty("success").GetBoolean()) return null;
-            var data = app.GetProperty("data");
+            // Filters parametresi bazı yeni/özel alanları yanıttan çıkarabiliyor.
+            // Tek oyun isteğinde tam veri alıp yalnızca kullandığımız alanları ayrıştırıyoruz.
+            var url = $"https://store.steampowered.com/api/appdetails?appids={Uri.EscapeDataString(appId)}&cc=us&l={Uri.EscapeDataString(string.IsNullOrWhiteSpace(lang) ? "english" : lang)}";
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+            if (!doc.RootElement.TryGetProperty(appId, out var app)
+                || !app.TryGetProperty("success", out var success)
+                || success.ValueKind != JsonValueKind.True
+                || !app.TryGetProperty("data", out var data)
+                || data.ValueKind != JsonValueKind.Object) return null;
+
             static string Text(JsonElement e, string name) =>
                 e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
             static string List(JsonElement e, string name, string key) =>
                 e.TryGetProperty(name, out var arr) && arr.ValueKind == JsonValueKind.Array
                     ? string.Join(", ", arr.EnumerateArray().Select(x => Text(x, key)).Where(s => s.Length > 0)) : "";
+
+            var name = Text(data, "name");
             var description = Text(data, "short_description");
             var genres = List(data, "genres", "description");
             var developers = List(data, "developers", "name");
@@ -212,37 +220,91 @@ public static class Scanner
             var date = data.TryGetProperty("release_date", out var rd) ? Text(rd, "date") : "";
             var website = Text(data, "website");
             var shots = data.TryGetProperty("screenshots", out var ss) && ss.ValueKind == JsonValueKind.Array
-                ? ss.EnumerateArray().Select(x => Text(x, "path_thumbnail") is { Length: > 0 } t ? t : Text(x, "path_full")).Where(s => s.Length > 0).Take(12).ToArray()
+                ? ss.EnumerateArray().Select(x => Text(x, "path_full") is { Length: > 0 } full ? full : Text(x, "path_thumbnail"))
+                    .Where(s => s.StartsWith("https://", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).Take(16).ToArray()
                 : Array.Empty<string>();
             var header = Text(data, "header_image");
             var capsule = Text(data, "capsule_image");
-            var hero = Text(data, "library_hero");
-            if (hero.Length == 0) hero = Text(data, "background_raw");
-            if (description.Length == 0 && genres.Length == 0 && developers.Length == 0 && date.Length == 0 && header.Length == 0) return null;
-            return new GameMeta(description, genres, developers, publishers, date, website, shots, header, capsule, hero);
+            if (capsule.Length == 0) capsule = Text(data, "capsule_imagev5");
+            var hero = Text(data, "background_raw");
+            if (hero.Length == 0) hero = Text(data, "background");
+
+            if (description.Length == 0 && genres.Length == 0 && developers.Length == 0 && date.Length == 0
+                && header.Length == 0 && capsule.Length == 0 && hero.Length == 0 && shots.Length == 0) return null;
+            return new GameMeta(description, genres, developers, publishers, date, website, shots, header, capsule, hero, name);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            Log.Error($"Steam mağaza verisi alınamadı: {appId}", e);
+            return null;
+        }
     }
 
-    // Oyun adından Steam mağaza aramasıyla AppID bulur (Steam dışı oyunların görselleri için).
-    public static async Task<string> StoreAppIdAsync(string name)
+    // Oyun adından Steam mağaza aramasıyla AppID bulur. Önce birebir, sonra güvenli yakın eşleşme.
+    private static string NormalizeStoreName(string value) =>
+        string.Concat((value ?? "").Where(char.IsLetterOrDigit)).ToLowerInvariant();
+
+    internal static double StoreNameScore(string left, string right)
+    {
+        var a = NormalizeStoreName(left);
+        var b = NormalizeStoreName(right);
+        if (a.Length == 0 || b.Length == 0) return 0;
+        if (a == b) return 1;
+        if (Math.Min(a.Length, b.Length) >= 6 && (a.StartsWith(b, StringComparison.Ordinal) || b.StartsWith(a, StringComparison.Ordinal)))
+            return (double)Math.Min(a.Length, b.Length) / Math.Max(a.Length, b.Length);
+
+        var previous = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var current = new int[b.Length + 1];
+            current[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var cost = a[i - 1] == b[j - 1] ? 0 : 1;
+                current[j] = Math.Min(Math.Min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + cost);
+            }
+            previous = current;
+        }
+        return 1.0 - (double)previous[b.Length] / Math.Max(a.Length, b.Length);
+    }
+
+    public static async Task<string> StoreAppIdAsync(string name, bool loose = false)
     {
         try
         {
-            // İlk sonuç yanlış oyun olabilir: ad birebir aynı olmalı (boşluk ve işaretler yok sayılır).
-            static string Norm(string s) => string.Concat(s.Where(char.IsLetterOrDigit)).ToLowerInvariant();
-            var target = Norm(name);
-            if (target.Length == 0) return "";
+            name = name.Replace("™", "").Replace("®", "").Replace("©", "").Trim();
+            if (NormalizeStoreName(name).Length == 0) return "";
             using var doc = JsonDocument.Parse(await Http.GetStringAsync(
-                $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(name)}&cc=us&l=english"));
-            if (doc.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
-                foreach (var item in items.EnumerateArray())
-                    if (item.TryGetProperty("name", out var title) && title.ValueKind == JsonValueKind.String
-                        && Norm(title.GetString() ?? "") == target
-                        && item.TryGetProperty("id", out var id) && id.TryGetUInt32(out var n) && n > 0) return n.ToString();
+                $"https://store.steampowered.com/api/storesearch/?cc=us&l=english&term={Uri.EscapeDataString(name)}"));
+            if (!doc.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return "";
+
+            var candidates = new List<(string Id, string Name, double Score)>();
+            foreach (var item in items.EnumerateArray())
+            {
+                if (!item.TryGetProperty("name", out var title) || title.ValueKind != JsonValueKind.String
+                    || !item.TryGetProperty("id", out var id) || !id.TryGetUInt32(out var appId) || appId == 0) continue;
+                var candidateName = title.GetString() ?? "";
+                candidates.Add((appId.ToString(), candidateName, StoreNameScore(name, candidateName)));
+            }
+            if (candidates.Count == 0) return "";
+            var ordered = candidates.OrderByDescending(c => c.Score).ToList();
+            if (ordered[0].Score >= 0.94 && (ordered.Count == 1 || ordered[0].Score > ordered[1].Score))
+                return ordered[0].Id;
+            if (ordered[0].Score >= 0.84 && (ordered.Count == 1 || ordered[0].Score - ordered[1].Score >= 0.06))
+                return ordered[0].Id;
+
+            // Kapak penceresinde seçim kullanıcıda: en yakın sonuç gösterilir.
+            if (loose && (ordered[0].Score >= 0.5 || NormalizeStoreName(ordered[0].Name).StartsWith(NormalizeStoreName(name), StringComparison.Ordinal)))
+                return ordered[0].Id;
+
+            // Birden fazla benzer sürüm/edition varsa yanlış oyunun görselini bağlama.
+            return "";
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException) { Log.Error($"Steam görsel arama: {name}", e); }
-        return "";
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            Log.Error($"Steam oyun araması: {name}", e);
+            return "";
+        }
     }
 
     // GOG aramasıyla oyun görseli bulur.
@@ -251,15 +313,37 @@ public static class Scanner
         try
         {
             using var doc = JsonDocument.Parse(await Http.GetStringAsync(
-                $"https://www.gog.com/games/ajax/filtered?mediaType=game&search={Uri.EscapeDataString(name)}&limit=3"));
+                $"https://embed.gog.com/games/ajax/filtered?mediaType=game&search={Uri.EscapeDataString(name)}&limit=10"));
             if (doc.RootElement.TryGetProperty("products", out var products) && products.ValueKind == JsonValueKind.Array)
+            {
+                static string Norm(string value) => string.Concat(value.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+                static string ImageUrl(JsonElement product)
+                {
+                    if (!product.TryGetProperty("image", out var img) || img.ValueKind != JsonValueKind.String) return "";
+                    var url = img.GetString() ?? "";
+                    if (url.StartsWith("//")) url = "https:" + url;
+                    return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? url : "";
+                }
+                var target = Norm(name);
+                var partialUrl = "";
+                var partialScore = int.MaxValue;
+                // Önce birebir başlık; mağaza sürüm eki kullanıyorsa en yakın ad eşleşmesi.
                 foreach (var p in products.EnumerateArray())
-                    if (p.TryGetProperty("image", out var img) && img.ValueKind == JsonValueKind.String)
+                {
+                    var title = p.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
+                    var normalized = Norm(title);
+                    var url = ImageUrl(p);
+                    if (url.Length == 0 || normalized.Length == 0) continue;
+                    if (normalized == target) return url;
+                    if (target.Length >= 4 && (normalized.StartsWith(target, StringComparison.Ordinal)
+                        || target.StartsWith(normalized, StringComparison.Ordinal)))
                     {
-                        var url = img.GetString() ?? "";
-                        if (url.StartsWith("//")) url = "https:" + url;
-                        if (url.Length > 0) return url;
+                        var score = Math.Abs(normalized.Length - target.Length);
+                        if (score < partialScore) { partialScore = score; partialUrl = url; }
                     }
+                }
+                if (partialUrl.Length > 0) return partialUrl;
+            }
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException) { Log.Error($"GOG görsel arama: {name}", e); }
         return "";
@@ -274,6 +358,15 @@ public static class Scanner
             return res.IsSuccessStatusCode;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return false; }
+    }
+
+    private static async Task<string?> FirstExistingAsync(IEnumerable<string> urls)
+    {
+        // CDN alternatiflerini aynı anda kontrol et; en hızlı erişilebilir olanı kullan.
+        var candidates = urls.Take(6).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (candidates.Length == 0) return null;
+        var checks = await Task.WhenAll(candidates.Select(async url => (url, exists: await ExistsAsync(url))));
+        return checks.FirstOrDefault(x => x.exists).url;
     }
 
     // GOG GamesDB: Steam veya GOG kimliğiyle dikey kapak, geniş görsel ve arka plan.
@@ -306,12 +399,19 @@ public static class Scanner
     private static async Task<string> SgdbGet(string url, string key)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
-        req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
-        using var res = await Http.SendAsync(req);
-        return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync() : "";
+        req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key.Trim());
+        req.Headers.Accept.ParseAdd("application/json");
+        using var res = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+        if (!res.IsSuccessStatusCode)
+        {
+            // API anahtarını asla günlüğe yazma; yalnızca HTTP durumu ve uç nokta kaydedilir.
+            Log.Info($"SteamGridDB API HTTP {(int)res.StatusCode} ({res.StatusCode}): {req.RequestUri?.AbsolutePath}");
+            return "";
+        }
+        return await res.Content.ReadAsStringAsync();
     }
 
-    // SteamGridDB: ücretsiz API anahtarı varsa dikey kapak ve kahraman görseli.
+    // SteamGridDB: Önce doğrudan Steam AppID uç noktalarını kullanır; sonuç yoksa oyun adıyla arar.
     public static async Task<(string Cover, string Hero)> SteamGridDbAsync(string name, string appId, string key)
     {
         if (key.Length == 0) return ("", "");
@@ -324,7 +424,8 @@ public static class Scanner
                 if (doc.RootElement.TryGetProperty("success", out var ok) && ok.ValueKind == JsonValueKind.True
                     && doc.RootElement.TryGetProperty("data", out var arr) && arr.ValueKind == JsonValueKind.Array)
                     foreach (var it in arr.EnumerateArray())
-                        if (it.TryGetProperty("url", out var u) && u.GetString() is { Length: > 0 } url) return url;
+                        if (it.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.String
+                            && u.GetString() is { Length: > 0 } url) return url;
                 return "";
             }
             static string? GameId(string json)
@@ -337,12 +438,38 @@ public static class Scanner
                 if (data.ValueKind == JsonValueKind.Array && data.GetArrayLength() > 0 && data[0].TryGetProperty("id", out var first)) return first.GetInt32().ToString();
                 return null;
             }
-            string? gameId = null;
-            if (appId.Length > 0) gameId = GameId(await SgdbGet($"https://steamgriddb.com/api/v2/games/steam/{appId}", key));
-            if (gameId == null) gameId = GameId(await SgdbGet($"https://steamgriddb.com/api/v2/search/autocomplete/{Uri.EscapeDataString(name)}", key));
-            if (gameId == null) return ("", "");
-            var cover = First(await SgdbGet($"https://steamgriddb.com/api/v2/grids/game/{gameId}?dimensions=600x900&limit=1", key));
-            var hero = First(await SgdbGet($"https://steamgriddb.com/api/v2/heroes/game/{gameId}?limit=1", key));
+
+            var cover = "";
+            var hero = "";
+            var hasSteamAppId = uint.TryParse(appId, out var steamId) && steamId > 0;
+            if (hasSteamAppId)
+            {
+                // SGDB bu iki platform uç noktasında oyunu önceden aratmadan içerik döndürebilir.
+                var direct = await Task.WhenAll(
+                    SgdbGet($"{SteamGridDbApi}/grids/steam/{appId}?dimensions=600x900&limit=1", key),
+                    SgdbGet($"{SteamGridDbApi}/heroes/steam/{appId}?limit=1", key));
+                cover = First(direct[0]);
+                hero = First(direct[1]);
+            }
+
+            if (cover.Length == 0 || hero.Length == 0)
+            {
+                string? gameId = null;
+                if (hasSteamAppId)
+                    gameId = GameId(await SgdbGet($"{SteamGridDbApi}/games/steam/{appId}", key));
+                if (gameId == null && name.Length > 0)
+                    gameId = GameId(await SgdbGet($"{SteamGridDbApi}/search/autocomplete/{Uri.EscapeDataString(name)}", key));
+                if (gameId != null)
+                {
+                    var fallback = new List<Task<string>>();
+                    if (cover.Length == 0) fallback.Add(SgdbGet($"{SteamGridDbApi}/grids/game/{gameId}?dimensions=600x900&limit=1", key));
+                    if (hero.Length == 0) fallback.Add(SgdbGet($"{SteamGridDbApi}/heroes/game/{gameId}?limit=1", key));
+                    var results = await Task.WhenAll(fallback);
+                    var index = 0;
+                    if (cover.Length == 0) cover = First(results[index++]);
+                    if (hero.Length == 0) hero = First(results[index]);
+                }
+            }
             return (cover, hero);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or KeyNotFoundException)
@@ -354,53 +481,81 @@ public static class Scanner
     public static async Task<(string ArtId, string CoverUrl, string BannerUrl, string HeroUrl)> ResolveArtAsync(string name, string appId, string sgdbKey,
         string headerUrl = "", string heroUrl = "", string capsuleUrl = "")
     {
-        var root = appId.Length > 0 ? $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/" : "";
-        // 1) Steam CDN: üç adres paralel denenir, en fazla 3 saniye beklenir.
-        var no = Task.FromResult(false);
-        var lcT = root.Length > 0 ? ExistsAsync(root + "library_600x900.jpg") : no;
-        var lhT = root.Length > 0 ? ExistsAsync(root + "header.jpg") : no;
-        var lheroT = root.Length > 0 ? ExistsAsync(root + "library_hero.jpg") : no;
-        await Task.WhenAny(Task.WhenAll(lcT, lhT, lheroT), Task.Delay(TimeSpan.FromSeconds(3)));
-        var legacyCover = lcT.IsCompletedSuccessfully && lcT.Result;
-        var legacyHeader = lhT.IsCompletedSuccessfully && lhT.Result;
-        var legacyHero = lheroT.IsCompletedSuccessfully && lheroT.Result;
-        var cover = legacyCover ? root + "library_600x900.jpg" : "";
-        var banner = legacyHeader ? root + "header.jpg" : (headerUrl.Length > 0 ? headerUrl : "");
-        var hero = legacyHero ? root + "library_hero.jpg" : (heroUrl.Length > 0 ? heroUrl : "");
-        if (cover.Length > 0 && banner.Length > 0 && hero.Length > 0) return (appId, cover, banner, hero);
-        // 2) Yedek kaynaklar aynı anda başlar; hepsine birlikte en fazla 6 saniye tanınır (süreler toplanmaz).
-        Task<(string Cover, string Banner, string Hero)> gogT = appId.Length > 0 ? GogGamesDbAsync("steam", appId) : Task.FromResult(("", "", ""));
-        var sgdbT = SteamGridDbAsync(name, appId, sgdbKey);
-        var storeT = GogImageAsync(name);
-        await Task.WhenAny(Task.WhenAll(gogT, sgdbT, storeT), Task.Delay(TimeSpan.FromSeconds(6)));
-        (string Cover, string Banner, string Hero) gog = gogT.IsCompletedSuccessfully ? gogT.Result : ("", "", "");
-        (string Cover, string Hero) sgdb = sgdbT.IsCompletedSuccessfully ? sgdbT.Result : ("", "");
-        var store = storeT.IsCompletedSuccessfully ? storeT.Result : "";
+        // Steam artık yeni oyun görsellerinde hash klasörleri kullanabiliyor.
+        // Store API'nin header adresi varsa aynı klasördeki kardeş görselleri de dene.
+        var no = Task.FromResult<string?>(null);
+        var assets = await SteamArtwork.AssetsAsync(appId);
+        if (assets != null && assets.Cover.Length > 0 && assets.Header.Length > 0 && assets.Hero.Length > 0)
+            return (appId, assets.Cover2x.Length > 0 ? assets.Cover2x : assets.Cover, assets.Header, assets.Hero);
+        if (assets != null)
+        {
+            if (assets.Header.Length > 0) headerUrl = assets.Header;
+            if (assets.Hero.Length > 0) heroUrl = assets.Hero;
+        }
+        var coverTask = appId.Length > 0
+            ? FirstExistingAsync(SteamArtwork.Candidates(appId, "library_600x900.jpg", headerUrl)) : no;
+        var headerTask = appId.Length > 0
+            ? FirstExistingAsync(SteamArtwork.Candidates(appId, "header.jpg", headerUrl)) : no;
+        var heroTask = appId.Length > 0
+            ? FirstExistingAsync(SteamArtwork.Candidates(appId, "library_hero.jpg", headerUrl)) : no;
+
+        // CDN kontrolü 3 saniyeyi aşarsa diğer kaynakları bekletme.
+        await Task.WhenAny(Task.WhenAll(coverTask, headerTask, heroTask), Task.Delay(TimeSpan.FromSeconds(3)));
+        var steamCover = coverTask.IsCompletedSuccessfully ? coverTask.Result : null;
+        var steamHeader = headerTask.IsCompletedSuccessfully ? headerTask.Result : null;
+        var steamHero = heroTask.IsCompletedSuccessfully ? heroTask.Result : null;
+
+        var cover = assets?.Cover is { Length: > 0 } listed ? listed : steamCover ?? "";
+        var banner = assets?.Header is { Length: > 0 } listedHeader ? listedHeader
+            : steamHeader ?? (headerUrl.Length > 0 ? headerUrl : capsuleUrl);
+        var hero = assets?.Hero is { Length: > 0 } listedHero ? listedHero : steamHero ?? (heroUrl.Length > 0 ? heroUrl : "");
+        if (cover.Length > 0 && banner.Length > 0 && hero.Length > 0)
+            return (appId, cover, banner, hero);
+
+        // GOG, SteamGridDB ve GOG mağaza araması birbirinden bağımsızdır.
+        Task<(string Cover, string Banner, string Hero)> gogTask = appId.Length > 0
+            ? GogGamesDbAsync("steam", appId) : Task.FromResult(("", "", ""));
+        var sgdbTask = SteamGridDbAsync(name, appId, sgdbKey);
+        var gogSearchTask = GogImageAsync(name);
+
+        // SGDB'de kimlik bulma + kapak + hero istekleri seri yapılır; 6 saniyelik
+        // eski süre başarılı API yanıtı gelmeden görevi kesebiliyordu.
+        await Task.WhenAny(Task.WhenAll(gogTask, sgdbTask, gogSearchTask), Task.Delay(TimeSpan.FromSeconds(12)));
+        var gog = gogTask.IsCompletedSuccessfully ? gogTask.Result : ("", "", "");
+        var sgdb = sgdbTask.IsCompletedSuccessfully ? sgdbTask.Result : ("", "");
+        var store = gogSearchTask.IsCompletedSuccessfully ? gogSearchTask.Result : "";
+
         if (cover.Length == 0)
         {
-            cover = gog.Cover;
-            if (cover.Length == 0) cover = sgdb.Cover;
+            cover = gog.Item1;
+            if (cover.Length == 0) cover = sgdb.Item1;
             if (cover.Length == 0) cover = store;
             if (cover.Length == 0) cover = capsuleUrl;
             if (cover.Length == 0) cover = headerUrl;
-            if (cover.Length == 0 && root.Length > 0) cover = root + "header.jpg";
+            if (cover.Length == 0 && appId.Length > 0)
+                cover = SteamArtwork.Candidates(appId, "header.jpg", headerUrl).FirstOrDefault() ?? "";
         }
         if (banner.Length == 0)
         {
-            banner = gog.Banner;
-            if (banner.Length == 0) banner = sgdb.Hero;
+            banner = gog.Item2;
+            if (banner.Length == 0) banner = sgdb.Item2;
             if (banner.Length == 0) banner = store;
-            if (banner.Length == 0 && root.Length > 0) banner = root + "header.jpg";
+            if (banner.Length == 0 && appId.Length > 0)
+                banner = SteamArtwork.Candidates(appId, "header.jpg", headerUrl).FirstOrDefault() ?? "";
         }
         if (hero.Length == 0)
         {
-            hero = gog.Hero;
-            if (hero.Length == 0) hero = sgdb.Hero;
+            hero = gog.Item3;
+            if (hero.Length == 0) hero = sgdb.Item2;
             if (hero.Length == 0) hero = store;
             if (hero.Length == 0) hero = banner;
-            if (hero.Length == 0 && root.Length > 0) hero = root + "header.jpg";
+            if (hero.Length == 0 && appId.Length > 0)
+                hero = SteamArtwork.Candidates(appId, "header.jpg", headerUrl).FirstOrDefault() ?? "";
         }
-        return (legacyCover || legacyHeader || legacyHero || headerUrl.Length > 0 || heroUrl.Length > 0 || cover.Length > 0 || banner.Length > 0 ? appId : "", cover, banner, hero);
+
+        var hasSteamArt = steamCover != null || steamHeader != null || steamHero != null;
+        return (hasSteamArt || headerUrl.Length > 0 || heroUrl.Length > 0 || cover.Length > 0 || banner.Length > 0 ? appId : "",
+            cover, banner, hero);
     }
 
     public static async Task<string?> NameAsync(string appId)

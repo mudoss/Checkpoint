@@ -1,15 +1,21 @@
 ﻿<UserControl x:Class="Checkpoint.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:k="clr-namespace:Checkpoint">
-  <DockPanel Margin="28,22,20,14">
-    <StackPanel x:Name="Cats" DockPanel.Dock="Left" Width="170" Margin="0,0,20,0">
+  <Grid Margin="0,22,0,14">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Grid.Column="0" VerticalAlignment="Top" Margin="20,0,20,0" Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="8,6,6,2">
+    <StackPanel x:Name="Cats">
       <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [General], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
       <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [Notifications], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
       <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [Look], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
       <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [SaveFolders], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
       <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [BackupCat], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
     </StackPanel>
+    </Border>
+    <Grid Grid.Column="1" Margin="0,0,20,0">
     <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Background="{DynamicResource Bg}">
-      <Grid x:Name="Pages" MaxWidth="820" HorizontalAlignment="Stretch" Margin="0,0,10,0">
+      <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Grid x:Name="Pages">
         <StackPanel x:Name="PGeneral" Visibility="Collapsed">
         <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
           <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="Langs" MinWidth="130"/></ContentControl>
@@ -202,6 +208,8 @@
           </DockPanel></Border>
         </StackPanel>
       </Grid>
+      </Grid>
     </ScrollViewer>
-  </DockPanel>
+    </Grid>
+  </Grid>
 </UserControl>

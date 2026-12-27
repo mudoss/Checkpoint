@@ -7,6 +7,7 @@ namespace Checkpoint;
 public sealed class Tray : IDisposable
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private readonly Forms.NotifyIcon _icon = new() { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!), Text = "Checkpoint", Visible = true };
     private static Forms.NotifyIcon? _instance;
     private static Action? _balloonClick;
@@ -35,19 +36,26 @@ public sealed class Tray : IDisposable
             Font = new System.Drawing.Font("Segoe UI", 11f),
             ImageScalingSize = new System.Drawing.Size(20, 20),
         };
-        menu.Opening += (_, _) =>
+        void RebuildMenu()
         {
-            // Menü her açılışta yeniden kurulur: eski oyun simgeleri bellekte kalmasın.
-            foreach (var old in menu.Items.OfType<Forms.ToolStripMenuItem>()) old.Image?.Dispose();
+            // Menü kapalıyken yenile: NotifyIcon ilk açılışta gerçek menü yüksekliğini bilsin.
+            foreach (var old in menu.Items.Cast<Forms.ToolStripItem>().ToArray())
+            {
+                if (old is Forms.ToolStripMenuItem oldMenuItem) oldMenuItem.Image?.Dispose();
+                old.Dispose();
+            }
             menu.Items.Clear();
-            // Exe'si olan oyunlar simgeleriyle listelenir; tıklayınca oyun başlar.
             foreach (var g in _games().ToList()) menu.Items.Add(GameItem(g));
             if (menu.Items.Count > 0) menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(L.I["Settings"], null, (_, _) => _settings());
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(L.I["Exit"], null, (_, _) => exit());
-        };
-        menu.Items.Add("Checkpoint");
+        }
+
+        // İlk sağ tıklamadan önce menüyü tam içerikle ve doğru boyutla hazırla.
+        RebuildMenu();
+        // Oyun listesi güncelse, bir sonraki açılış için menü kapandıktan sonra yenile.
+        menu.Closed += (_, _) => RebuildMenu();
         _icon.ContextMenuStrip = menu;
         _icon.DoubleClick += (_, _) => open();
     }
@@ -76,21 +84,59 @@ public sealed class Tray : IDisposable
         get
         {
             using var k = Registry.CurrentUser.OpenSubKey(RunKey);
-            if (k?.GetValue("Checkpoint") != null) return true;
-            if (k?.GetValue("Kupa") == null) return false;
-            // Eski adla kayıtlı açılış girdisini yeni ada taşı.
-            using var w = Registry.CurrentUser.CreateSubKey(RunKey);
-            w.SetValue("Checkpoint", $"\"{Environment.ProcessPath}\" --tray");
-            w.DeleteValue("Kupa", false);
-            return true;
+            return (k?.GetValue("Checkpoint") ?? k?.GetValue("Kupa")) != null && !DisabledByWindows();
         }
         set
         {
-            using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-            k.DeleteValue("Kupa", false);
-            if (value) k.SetValue("Checkpoint", $"\"{Environment.ProcessPath}\" --tray");
-            else k.DeleteValue("Checkpoint", false);
+            if (value)
+            {
+                RegisterAutoStart();
+                // Görev Yöneticisi'nden kapatıldıysa o engel de kaldırılır.
+                using var approved = Registry.CurrentUser.OpenSubKey(ApprovedKey, writable: true);
+                approved?.DeleteValue("Checkpoint", false);
+            }
+            else
+            {
+                using var k = Registry.CurrentUser.CreateSubKey(RunKey);
+                k.DeleteValue("Checkpoint", false);
+                k.DeleteValue("Kupa", false);
+            }
         }
+    }
+
+    private static string StartCommand => $"\"{Environment.ProcessPath}\" --tray";
+
+    public static void RegisterAutoStart()
+    {
+        using var k = Registry.CurrentUser.CreateSubKey(RunKey);
+        k.SetValue("Checkpoint", StartCommand);
+        k.DeleteValue("Kupa", false);
+    }
+
+    // Kayıt exe'nin tam yolunu tutar. Program taşınır, yeni klasörde derlenir ya da kurulum yapılırsa
+    // eski yol kalır; bu yüzden her açılışta çalışan exe'ye güncellenir.
+    public static void RepairAutoStart()
+    {
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(RunKey);
+            var current = k?.GetValue("Checkpoint") as string;
+            if (current == null && k?.GetValue("Kupa") == null) return; // başlangıçta açma kapalı
+            if (string.Equals(current, StartCommand, StringComparison.OrdinalIgnoreCase)) return;
+            RegisterAutoStart();
+            Log.Info($"Başlangıç kaydı güncellendi: {current} -> {StartCommand}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Log.Error("Başlangıç kaydı güncellenemedi", e);
+        }
+    }
+
+    // Görev Yöneticisi'nde kapatılan girdi Run anahtarında kalır ama başlatılmaz (ilk bayt tek sayıdır).
+    private static bool DisabledByWindows()
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(ApprovedKey);
+        return k?.GetValue("Checkpoint") is byte[] { Length: > 0 } state && (state[0] & 1) == 1;
     }
 
     public void Dispose() { _instance = null; _icon.Visible = false; _icon.Dispose(); }

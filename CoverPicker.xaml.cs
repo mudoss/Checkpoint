@@ -88,6 +88,9 @@ public partial class CoverPicker : Window
         if (gen != _gen) return;
         ImageList.Children.Clear();
         var list = arts.Where(a => Fits(a, _target)).ToList();
+        // Kaynak hedef yönde görsel sunmuyorsa (Steam çoğunlukla yatay görsel verir),
+        // tüm mevcut görselleri göster; kullanıcı boş liste yerine uygun olanı seçebilsin.
+        if (_source == "Steam" && list.Count == 0 && arts.Count > 0) list = arts;
         foreach (var art in list) ImageList.Children.Add(Tile(art));
         Status.Text = list.Count == 0 ? L.I["NoImages"] : string.Format(L.I["ImageCount"], list.Count);
     }

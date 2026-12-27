@@ -94,7 +94,7 @@ public partial class SettingsView : UserControl
         ScanAllButton.Click += (_, _) => { if (Window.GetWindow(this) is MainWindow window) window.ScanAll(); };
         ScanFolderButton.Click += (_, _) => { if (Window.GetWindow(this) is MainWindow window) window.ScanFolder(); };
         AddGameButton.Click += (_, _) => { if (Window.GetWindow(this) is MainWindow window) window.AddGame(); };
-        BindCombo(SoundPacks, s.SoundPack, i => s.SoundPack = i, () => L.I["Default"], () => "SFX", () => "Cepte 2", () => L.I["CustomFile"]);
+        BindCombo(SoundPacks, s.SoundPack, i => s.SoundPack = i, () => L.I["Default"], () => "SFX", () => "SFX 2", () => L.I["CustomFile"]);
         SoundBox.IsChecked = s.Sound;
         SoundBox.Click += (_, _) => { s.Sound = SoundBox.IsChecked == true; s.Save(); };
         SoundButton.Click += (_, _) =>
@@ -127,6 +127,8 @@ public partial class SettingsView : UserControl
         KeyBox.Password = s.ApiKey;
         KeyBox.LostFocus += (_, _) => { s.ApiKey = KeyBox.Password.Trim(); s.Save(); };
         SgdbKeyBox.Text = s.SgdbKey;
+        // Girilen anahtar anında bellekte güncellenir; odak kaybolunca diske kaydedilir.
+        SgdbKeyBox.TextChanged += (_, _) => s.SgdbKey = SgdbKeyBox.Text.Trim();
         SgdbKeyBox.LostFocus += (_, _) => { s.SgdbKey = SgdbKeyBox.Text.Trim(); s.Save(); };
         DataPath.Text = Settings.Dir;
         BindCombo(Combos, s.PadCombo, i => s.PadCombo = i, () => "View + Y", () => "View + Menu", () => "LB + RB + View");
@@ -229,7 +231,7 @@ public partial class SettingsView : UserControl
         L.I.PropertyChanged += (_, _) => ShowCache();
         CacheButton.Click += (_, _) =>
         {
-            if (MessageBox.Show(L.I["CacheConfirm"], "Checkpoint", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            if (!ThemedDialog.Show(L.I["CacheConfirm"], okCancel: true)) return;
             CacheTools.Clear();
             ShowCache();
             if (Window.GetWindow(this) is MainWindow window) _ = window.RefreshAll();
@@ -377,7 +379,7 @@ public partial class SettingsView : UserControl
     {
         var dialog = new SaveFileDialog { Filter = "ZIP|*.zip", FileName = $"Checkpoint-yedek-{DateTime.Now:yyyy-MM-dd}.zip" };
         if (dialog.ShowDialog() != true) return;
-        Run(() => { Backup.Create(dialog.FileName); MessageBox.Show(L.I["Done"], "Checkpoint"); });
+        Run(() => { Backup.Create(dialog.FileName); ThemedDialog.Show(L.I["Done"]); });
     }
 
     private static void RestoreBackup()
@@ -390,7 +392,7 @@ public partial class SettingsView : UserControl
             Settings.Frozen = true;
             try { Backup.Restore(dialog.FileName); }
             catch { Settings.Frozen = false; throw; }
-            MessageBox.Show(L.I["Restored"], "Checkpoint");
+            ThemedDialog.Show(L.I["Restored"]);
             Application.Current.Shutdown();
         });
     }
@@ -401,7 +403,7 @@ public partial class SettingsView : UserControl
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             Log.Error("Ayarlar işlemi başarısız", e);
-            MessageBox.Show(e.Message, "Checkpoint");
+            ThemedDialog.Show(e.Message);
         }
     }
 }
