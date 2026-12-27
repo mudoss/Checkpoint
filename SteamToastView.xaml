@@ -1,0 +1,122 @@
+<UserControl x:Class="Checkpoint.SteamToastView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:k="clr-namespace:Checkpoint">
+  <Grid>
+    <!-- Ölçekleme kartın dışındaki sarmalayıcıda: yuvarlak kırpma (Clip) dönüşümden bağımsız kalsın. -->
+    <Grid.LayoutTransform>
+      <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/>
+    </Grid.LayoutTransform>
+  <Border x:Name="Card" MinWidth="320" MaxWidth="680" MinHeight="112" CornerRadius="{DynamicResource R14}"
+          Background="#FF0F1014" BorderBrush="#E5C158" BorderThickness="2"
+          Cursor="Hand" ClipToBounds="True">
+    <Grid>
+      <!-- Sheen overlay -->
+      <Border x:Name="Sheen" Width="180" HorizontalAlignment="Left"
+              IsHitTestVisible="False" Opacity="0.9">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="Transparent" Offset="0"/>
+            <GradientStop Color="#14FFFFFF" Offset="0.5"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </LinearGradientBrush>
+        </Border.Background>
+        <Border.RenderTransform>
+          <SkewTransform AngleX="-18"/>
+        </Border.RenderTransform>
+      </Border>
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="112"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left icon panel -->
+        <Border x:Name="IconPanel" Grid.Column="0" Width="112" CornerRadius="{DynamicResource R14_0_0_14}" BorderBrush="#E5C158" BorderThickness="0,0,2,0">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+              <GradientStop Color="#0DFFFFFF" Offset="0"/>
+              <GradientStop Color="#40000000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+          <Grid Width="112" Height="112" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border x:Name="IconFrame" Width="112" Height="112" CornerRadius="{DynamicResource R14_0_0_14}" BorderThickness="0" Background="#FF1B1D23" ClipToBounds="True">
+              <Grid Width="112" Height="112">
+                <Viewbox Width="40" Height="40" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <Path x:Name="IconPath" Fill="#E5C158" Stretch="Uniform"/>
+                </Viewbox>
+                <Border x:Name="IconImage" Width="112" Height="112" CornerRadius="{DynamicResource R14_0_0_14}" Visibility="Collapsed">
+                  <Border.Background><ImageBrush x:Name="IconImageBrush" Stretch="UniformToFill"/></Border.Background>
+                </Border>
+              </Grid>
+            </Border>
+            <Border x:Name="PercentBadge" VerticalAlignment="Bottom" HorizontalAlignment="Center" Height="24" CornerRadius="12" Margin="0,0,0,6"
+                    Padding="10,0" Background="#FF101115" BorderThickness="1">
+              <TextBlock x:Name="PercentText" FontSize="12.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- Right content -->
+        <Grid Grid.Column="1" MinHeight="112">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <!-- Steam pulse badge: tüm bildirimlerde sağ üstte -->
+          <Grid x:Name="SteamBadge" Width="25" Height="25" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,16,0" Visibility="Collapsed">
+                <Border x:Name="Ring1" BorderThickness="1.5" CornerRadius="999" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                  <Border.RenderTransform>
+                    <ScaleTransform ScaleX="1" ScaleY="1" CenterX="12.5" CenterY="12.5"/>
+                  </Border.RenderTransform>
+                </Border>
+                <Border x:Name="Ring2" BorderThickness="1.5" CornerRadius="999" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                  <Border.RenderTransform>
+                    <ScaleTransform ScaleX="1" ScaleY="1" CenterX="12.5" CenterY="12.5"/>
+                  </Border.RenderTransform>
+                </Border>
+                <Viewbox Width="25" Height="25">
+                  <Path Fill="White" Data="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/>
+                </Viewbox>
+          </Grid>
+          <!-- Başlık ve detay yazısı sağ alanda dikey ortalanır; Steam simgesi sağ üstte ayrı durur. -->
+          <StackPanel x:Name="ContentStack" Margin="16,0,16,0" VerticalAlignment="Center">
+            <Grid Margin="0,0,44,4">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <!-- Kupa simgesi stili: başlığın yanında nadirlik renginde kupa -->
+              <Viewbox x:Name="TitleTrophy" Width="18" Height="18" VerticalAlignment="Top" Margin="0,3,8,0" Visibility="Collapsed">
+                <Path x:Name="TitleTrophyPath" Stretch="Uniform" Data="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.944.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+              </Viewbox>
+              <TextBlock x:Name="TitleText" Grid.Column="1" FontSize="18" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"/>
+            </Grid>
+
+            <!-- Achievement description -->
+            <TextBlock x:Name="DescText" FontSize="14" Foreground="#9CA3AF" TextWrapping="Wrap" Visibility="Visible"/>
+
+            <!-- Progress body -->
+            <StackPanel x:Name="ProgressBody" Visibility="Collapsed" Margin="0,4,0,0">
+              <Border x:Name="ProgressTrack" Height="5" Background="#1FFFFFFF" CornerRadius="0" Margin="0,0,0,8">
+                <Border x:Name="ProgressFill" Height="5" HorizontalAlignment="Left" Background="#E5C158" CornerRadius="0" Width="0"/>
+              </Border>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="ProgressDesc" FontSize="14" Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                <TextBlock x:Name="ProgressPercent" Grid.Column="1" FontSize="14" Foreground="#E5E7EB" HorizontalAlignment="Right" VerticalAlignment="Top" FontWeight="Medium"/>
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Grid>
+
+      <!-- Bottom progress track -->
+      <Border x:Name="BottomTrack" Height="2" VerticalAlignment="Bottom" CornerRadius="{DynamicResource R14}" Background="#1FFFFFFF">
+        <Border x:Name="BottomBar" Height="2" Background="#E5C158" RenderTransformOrigin="0,0.5">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="0" ScaleY="1"/>
+          </Border.RenderTransform>
+        </Border>
+      </Border>
+    </Grid>
+  </Border>
+  </Grid>
+</UserControl>

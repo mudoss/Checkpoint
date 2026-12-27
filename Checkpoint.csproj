@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Checkpoint.ico</ApplicationIcon>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Checkpoint.ico"/>
+    <Resource Include="Checkpoint.png"/>
+    <Resource Include="Checkpoint26.png"/>
+    <Resource Include="Checkpoint64.png"/>
+    <Resource Include="psicon.png"/>
+    <Resource Include="ach-demo.png"/>
+    <Resource Include="xbox.wav"/>
+    <Resource Include="sfx.wav"/>
+    <Resource Include="cepte2_ilerleme.wav"/>
+    <Resource Include="cepte2_bronz.wav"/>
+    <Resource Include="cepte2_gumus.wav"/>
+    <Resource Include="cepte2_altin.wav"/>
+    <Using Remove="System.Windows.Forms"/>
+    <Using Remove="System.Drawing"/>
+  </ItemGroup>
+</Project>

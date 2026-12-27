@@ -1,0 +1,207 @@
+﻿<UserControl x:Class="Checkpoint.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:k="clr-namespace:Checkpoint">
+  <DockPanel Margin="28,22,20,14">
+    <StackPanel x:Name="Cats" DockPanel.Dock="Left" Width="170" Margin="0,0,20,0">
+      <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [General], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
+      <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [Notifications], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
+      <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [Look], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
+      <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [SaveFolders], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
+      <RadioButton Style="{StaticResource PillText}" GroupName="cat" HorizontalContentAlignment="Left" Content="{Binding [BackupCat], Source={x:Static k:L.I}}" Margin="0,0,0,4"/>
+    </StackPanel>
+    <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Background="{DynamicResource Bg}">
+      <Grid x:Name="Pages" MaxWidth="820" HorizontalAlignment="Stretch" Margin="0,0,10,0">
+        <StackPanel x:Name="PGeneral" Visibility="Collapsed">
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="Langs" MinWidth="130"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Language], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [LanguageD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="AchLangs" MinWidth="170"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [AchLang], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [AchLangD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="ShowHiddenBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ShowHidden], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ShowHiddenD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="TrayBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ToTray], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ToTrayD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="MinPlayBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [MinOnPlay], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [MinOnPlayD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="StartBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [AutoStart], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [AutoStartD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><Button x:Name="FolderAddButton" Content="{Binding [FolderAdd], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="FolderClearButton" Content="{Binding [FolderClear], Source={x:Static k:L.I}}" Margin="8,0,0,0"/></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Folders], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock x:Name="FoldersText" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><Button x:Name="ScanAllButton" Style="{StaticResource Primary}" Content="{Binding [Scan], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="ScanFolderButton" Content="{Binding [ScanFolder], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="AddGameButton" Content="{Binding [Add], Source={x:Static k:L.I}}" Margin="8,0,0,0"/></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Library], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [LibraryD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="HotKeys" MinWidth="150"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [HotKey], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [HotKeyD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <TextBlock x:Name="KeyError" Text="{Binding [KeyError], Source={x:Static k:L.I}}" Foreground="#FF7B72" Visibility="Collapsed" Margin="4,0,0,8"/><Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="PadBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Controller], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ControllerD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="Combos" MinWidth="160"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [PadCombo], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [PadComboD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        </StackPanel>
+        <StackPanel x:Name="PNotify" Visibility="Collapsed">
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="Corners" MinWidth="150"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Corner], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [CornerD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="Sizes" MinWidth="90"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Size], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [SizeD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><Slider x:Name="DurationSlider" Width="150" Minimum="3" Maximum="7" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/><TextBlock x:Name="DurationText" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Duration], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [DurationD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><ComboBox x:Name="SoundPacks" MinWidth="120" Margin="0,0,8,0"/><CheckBox x:Name="SoundBox"/><Button x:Name="SoundButton" Content="{Binding [SoundFile], Source={x:Static k:L.I}}" Margin="8,0,0,0" /></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [SoundOn], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [SoundOnD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><Slider x:Name="VolumeSlider" Width="170" Minimum="0" Maximum="200" TickFrequency="10" IsSnapToTickEnabled="True" VerticalAlignment="Center"/><TextBlock x:Name="VolumeText" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Volume], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [VolumeD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="ProgressBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ProgressNotify], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ProgressNotifyD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="PlayBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [PlayNotify], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [PlayNotifyD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="ClickBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ClickOpen], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ClickOpenD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="ClickOverlayBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ClickOverlay], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ClickOverlayD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="NativeBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [WinNotify], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [WinNotifyD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="TrophyBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [TrophyMode], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [TrophyModeD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="ToastPresets" MinWidth="150"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ToastPreset], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ToastPresetD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><WrapPanel><Button x:Name="TestBronze" Content="{Binding [TierBronze], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="TestSilver" Content="{Binding [TierSilver], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="TestGold" Content="{Binding [TierGold], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="TestProgress" Content="{Binding [TestProgress], Source={x:Static k:L.I}}" Margin="8,0,0,0"/></WrapPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Test], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [TestD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        </StackPanel>
+        <StackPanel x:Name="PLook" Visibility="Collapsed">
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="WinStyles" MinWidth="130"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [WinStyle], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [WinStyleD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="Themes" MinWidth="130"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Theme], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ThemeD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="Colors" MinWidth="130"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Accent], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [AccentD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="CardSizes" MinWidth="90"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [CardSize], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [CardSizeD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="UiScales" MinWidth="110"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [UiScale], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [UiScaleD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="OverlayScreens" MinWidth="90"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [OverlayScreen], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OverlayScreenD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="OverlayViews" MinWidth="140"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [OverlayView], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OverlayViewD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="OverlayCorners" MinWidth="150"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [OverlayPos], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OverlayPosD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><Slider x:Name="OverlayOpacitySlider" Width="150" Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center"/><TextBlock x:Name="OverlayOpacityText" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Opacity], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OpacityD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="OverlaySizes" MinWidth="90"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [OverlaySize], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OverlaySizeD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        </StackPanel>
+        <StackPanel x:Name="PSaves" Visibility="Collapsed">
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><Button x:Name="SaveFolderAdd" Content="{Binding [FolderAdd], Source={x:Static k:L.I}}"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [SaveFolders], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [SaveFoldersD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <StackPanel x:Name="SaveFolderList"/>
+        </StackPanel>
+        <StackPanel x:Name="PBackup" Visibility="Collapsed">
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><TextBlock x:Name="CacheText" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="0,0,10,0"/><Button x:Name="CacheButton" Content="{Binding [CacheClear], Source={x:Static k:L.I}}" Margin="8,0,0,0"/></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Cache], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [CacheD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><Button x:Name="LogButton" Content="{Binding [LogOpen], Source={x:Static k:L.I}}" Margin="8,0,0,0"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Log], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [LogD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><PasswordBox x:Name="KeyBox" Width="240"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [SteamKey], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [SteamKeyD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><TextBox x:Name="SgdbKeyBox" Width="220"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [SgdbKey], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [SgdbKeyD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><StackPanel Orientation="Horizontal"><Button x:Name="BackupButton" Content="{Binding [Backup], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="RestoreButton" Content="{Binding [Restore], Source={x:Static k:L.I}}" Margin="8,0,0,0" /></StackPanel></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Backup], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [BackupD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel>
+            <ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False">
+              <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="AutoBackupBox" VerticalAlignment="Center"/>
+                <ComboBox x:Name="AutoBackupHours" MinWidth="100" Margin="8,0,0,0"/>
+                <Button x:Name="AutoBackupFolderButton" Content="{Binding [AutoBackupFolder], Source={x:Static k:L.I}}" Margin="8,0,0,0"/>
+              </StackPanel>
+            </ContentControl>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding [AutoBackup], Source={x:Static k:L.I}}" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding [AutoBackupD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              <TextBlock x:Name="AutoBackupStatus" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><TextBlock x:Name="DataPath" MaxWidth="360" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [DataDir], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [DataDirD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

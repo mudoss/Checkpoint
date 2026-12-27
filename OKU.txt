@@ -1,0 +1,7 @@
+Checkpoint
+
+build.bat dosyasini calistirin. Ciktilar dist klasorunde:
+  Checkpoint-Portable.exe
+  Checkpoint-Setup.exe
+
+Ilk kullanim: Kutuphane > Otomatik bul

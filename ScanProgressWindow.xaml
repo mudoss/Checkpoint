@@ -1,0 +1,24 @@
+<Window x:Class="Checkpoint.ScanProgressWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:k="clr-namespace:Checkpoint"
+        Title="{Binding [BuildingConfigs], Source={x:Static k:L.I}}" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI" UseLayoutRounding="True">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+  <Border BorderBrush="#2EFFFFFF" BorderThickness="1.5" Background="{DynamicResource Panel}">
+    <StackPanel Margin="20,14,20,18">
+      <DockPanel>
+        <Image Source="Checkpoint26.png" Width="22" Height="22" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="{Binding [BuildingConfigs], Source={x:Static k:L.I}}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock x:Name="Detail" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,12,0,8" MinHeight="16"/>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <ProgressBar x:Name="Bar" Height="8" Minimum="0" Maximum="100" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Percent" Grid.Column="1" Text="%0" FontWeight="SemiBold" Width="46" TextAlignment="Right" VerticalAlignment="Center"/>
+      </Grid>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <Button x:Name="CancelButton" Content="{Binding [CancelScan], Source={x:Static k:L.I}}" Click="Cancel_Click" MinWidth="84"/>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>
