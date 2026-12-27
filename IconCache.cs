@@ -52,6 +52,10 @@ public static class IconCache
         if (urls.Count == 0) return false;
         var found = await Task.Run(() => Task.WhenAll(urls.Select(async url => (url, path: await FetchAsync(url, urgent)))));
         var map = found.Where(p => p.path != null).ToDictionary(p => p.url, p => p.path!);
+        // Yeni indirilen ikonları UI'ya yerel yol olarak vermeden önce arka planda çöz.
+        // Böylece sanallaştırma yeni satırları üretirken senkron disk/decode işi yapmaz.
+        if (map.Count > 0)
+            await CardImageConverter.PreloadLocalAsync(map.Values, 48, 48);
         foreach (var a in list)
             if (a.Icon != null && map.TryGetValue(a.Icon, out var path)) a.Icon = path;
         return map.Count > 0;

@@ -83,7 +83,7 @@ public sealed class Overlay : Window
         _menu.Items.Add(_lockItem);
         _menu.Items.Add(_clearItem);
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
-        SmoothScroll.Attach(_list);
+        SmoothScroll.Attach(_list, 0.4d);
         _detail.Children.Add(_detailName);
         _detail.Children.Add(_detailDesc);
         _detail.Children.Add(_detailInfo);
@@ -316,6 +316,7 @@ public sealed class Overlay : Window
         var index = items.ToList().FindIndex(a => a.Is(id));
         if (index < 0) return;
         _list.SelectedIndex = index;
+        SmoothScroll.Cancel(_list);
         _list.ScrollIntoView(_list.SelectedItem);
         ShowDetail();
     }
@@ -328,6 +329,7 @@ public sealed class Overlay : Window
             ? (step > 0 ? 0 : _list.Items.Count - 1)
             : (int)Math.Clamp((long)_list.SelectedIndex + step, 0, _list.Items.Count - 1);
         _list.SelectedIndex = index;
+        SmoothScroll.Cancel(_list);
         _list.ScrollIntoView(_list.SelectedItem);
     }
 

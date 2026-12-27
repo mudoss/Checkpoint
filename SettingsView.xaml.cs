@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -30,6 +30,7 @@ public partial class SettingsView : UserControl
             {
                 foreach (UIElement p in Pages.Children) p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
                 ShowFolders();
+                SmoothScroll.Cancel(Scroll);
                 Scroll.ScrollToTop();
             };
         }

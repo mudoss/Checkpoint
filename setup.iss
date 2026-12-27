@@ -1,4 +1,4 @@
-[Setup]
+﻿[Setup]
 AppName=Checkpoint
 SetupIconFile=Checkpoint.ico
 AppMutex=CheckpointSingle
@@ -11,6 +11,9 @@ OutputDir=dist
 OutputBaseFilename=Checkpoint-Setup
 UninstallDisplayIcon={app}\Checkpoint.exe
 WizardStyle=modern dark
+LanguageDetectionMethod=uilanguage
+ShowLanguageDialog=no
+UsePreviousLanguage=no
 
 [Files]
 Source: "dist\Checkpoint-Portable.exe"; DestDir: "{app}"; DestName: "Checkpoint.exe"; Flags: ignoreversion
@@ -24,3 +27,13 @@ Name: "{autodesktop}\Checkpoint"; Filename: "{app}\Checkpoint.exe"; Tasks: deskt
 
 [Run]
 Filename: "{app}\Checkpoint.exe"; Description: "{cm:LaunchProgram,Checkpoint}"; Flags: nowait postinstall skipifsilent
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[CustomMessages]
+en.CreateDesktopIcon=Create a desktop shortcut
+tr.CreateDesktopIcon=Masaüstü kısayolu oluştur
+en.LaunchProgram=Launch %1
+tr.LaunchProgram=%1 uygulamasını başlat

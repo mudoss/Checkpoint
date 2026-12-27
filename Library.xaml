@@ -2,6 +2,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:k="clr-namespace:Checkpoint">
   <UserControl.Resources>
     <k:CardImageConverter x:Key="CardImage"/>
+    <!-- Normal oyunlarda tüm satırları bir kez oluşturup fiziksel kaydır: her karede
+         VirtualizingStackPanel'in satır üretip ölçmesi oyun sayfasında takılma yapabiliyor. -->
+    <ItemsPanelTemplate x:Key="PhysicalAchievementPanel"><StackPanel/></ItemsPanelTemplate>
+    <!-- Çok büyük listelerde bellek kullanımını sınırlamak için sanallaştırma yedek olarak kalır. -->
+    <ItemsPanelTemplate x:Key="VirtualAchievementPanel"><VirtualizingStackPanel/></ItemsPanelTemplate>
     <!-- Yatay kapak görünümü: geniş oyun görseli (Steam header). -->
     <DataTemplate x:Key="WideCard">
       <StackPanel Width="{Binding WideWidth, RelativeSource={RelativeSource AncestorType={x:Type k:Library}}}">
@@ -246,7 +251,14 @@
         </StackPanel>
       </DockPanel>
       <TextBlock x:Name="AchStatus" DockPanel.Dock="Top" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
-      <ListBox x:Name="AchList" Style="{StaticResource OpaqueList}" ItemTemplate="{StaticResource AchRow}" ItemContainerStyle="{StaticResource Row}"/>
+      <ListBox x:Name="AchList" Style="{StaticResource OpaqueList}" ItemTemplate="{StaticResource AchRow}" ItemContainerStyle="{StaticResource Row}"
+               ScrollViewer.CanContentScroll="True"
+               VirtualizingPanel.IsVirtualizing="True"
+               VirtualizingPanel.VirtualizationMode="Recycling"
+               VirtualizingPanel.ScrollUnit="Pixel"
+               VirtualizingPanel.CacheLength="3"
+               VirtualizingPanel.CacheLengthUnit="Page">
+      </ListBox>
     </DockPanel>
   </Grid>
 </UserControl>

@@ -108,7 +108,7 @@ public partial class Library : UserControl
             Render(g);
             item = FindAchievement(id);
         }
-        if (item != null) { AchList.SelectedItem = item; AchList.ScrollIntoView(item); }
+        if (item != null) { AchList.SelectedItem = item; SmoothScroll.Cancel(AchList); AchList.ScrollIntoView(item); }
     }
 
     private Achievement? FindAchievement(string id) =>
@@ -196,7 +196,7 @@ public partial class Library : UserControl
             if (Selected != g) return;
             _schema = list;
             Render(g);
-            _ = LoadIcons(g, list);
+            _ = LoadIcons(list);
             // Mağazada bilgisi olmayan oyun her tıklamada yeniden sorulmaz; oturumda bir kez denenir.
             if (_metaTried.Add(g.AppId + "|" + g.Name)) await LoadMeta(g);
         }
@@ -210,9 +210,9 @@ public partial class Library : UserControl
         }
     }
 
-    private async Task LoadIcons(Game g, List<Achievement> list)
+    private static async Task LoadIcons(List<Achievement> list)
     {
-        if (await IconCache.LocalizeAsync(list, urgent: true) && Selected == g && _schema == list) AchList.Items.Refresh();
+        await IconCache.LocalizeAsync(list, urgent: true); // Icon değişikliği satır bazında bildirilir; tüm listeyi yenilemeyiz.
     }
 
     private void Render(Game g)
@@ -231,7 +231,26 @@ public partial class Library : UserControl
         list = list.Where(a => a.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) || a.Description.Contains(text, StringComparison.CurrentCultureIgnoreCase));
         if (_achSort == "Rare") list = list.OrderBy(a => a.Percent ?? 101);
         else if (_achSort == "Recent") list = list.OrderByDescending(a => a.Time ?? DateTime.MinValue);
-        AchList.ItemsSource = list.ToList();
+        var visibleAchievements = list.ToList();
+
+        // Oyun sayfası panodan farklı olarak VirtualizingStackPanel kullanıyordu.
+        // Her piksel animasyon karesinde satırların tekrar üretilip ölçülmesi hissedilir
+        // mikro takılmalara yol açabiliyor. Normal listeleri fiziksel StackPanel ile
+        // bir kez oluştur; yalnızca olağan dışı büyük listelerde sanallaştırmayı koru.
+        var virtualize = visibleAchievements.Count > 300;
+        AchList.ItemsSource = null;
+        AchList.ItemsPanel = (ItemsPanelTemplate)FindResource(
+            virtualize ? "VirtualAchievementPanel" : "PhysicalAchievementPanel");
+        VirtualizingPanel.SetIsVirtualizing(AchList, virtualize);
+        VirtualizingPanel.SetVirtualizationMode(AchList, VirtualizationMode.Recycling);
+        VirtualizingPanel.SetScrollUnit(AchList, ScrollUnit.Pixel);
+        ScrollViewer.SetCanContentScroll(AchList, virtualize);
+        if (virtualize)
+        {
+            VirtualizingPanel.SetCacheLength(AchList, new VirtualizationCacheLength(3.0, 3.0));
+            VirtualizingPanel.SetCacheLengthUnit(AchList, VirtualizationCacheLengthUnit.Page);
+        }
+        AchList.ItemsSource = visibleAchievements;
         AchStatus.Text = total > 0 ? $"{unlocked} / {total} {L.I["Achievements"]}" : L.I["NoAch"];
     }
 
@@ -380,7 +399,7 @@ public partial class Library : UserControl
     {
         InitializeComponent();
         SmoothScroll.Attach(List);
-        SmoothScroll.Attach(AchList);
+        SmoothScroll.Attach(AchList, 0.4d);
         SmoothScroll.Attach(Gallery);
         ApplyCardSize();
         // Pencere yeniden boyutlanınca kart sayısı satırda korunacak şekilde genişlik yeniden hesaplanır.
@@ -451,12 +470,19 @@ public partial class Library : UserControl
         // Oyun başlama ve süre bildirimi (Ayarlar > Bildirimler).
         _watcher.Started += g =>
         {
-            if (Settings.Current.PlayNotify) Toast.Show(new Achievement { Name = g.Name, Description = L.I["NowPlaying"] }, "Checkpoint");
+            if (Settings.Current.PlayNotify)
+            {
+                var scale = new[] { 0.85, 1.0, 1.25 }[Math.Clamp(Settings.Current.ToastScale, 0, 2)];
+                PlaytimeWindow.Show(g, g.Name, L.I["NowPlaying"], scale, Settings.Current.ToastSeconds * 1000);
+            }
         };
         _watcher.Stopped += (g, seconds) =>
         {
             if (Settings.Current.PlayNotify && seconds >= 60)
-                Toast.Show(new Achievement { Name = g.Name, Description = string.Format(L.I["YouPlayed"], seconds / 60) }, "Checkpoint");
+            {
+                var scale = new[] { 0.85, 1.0, 1.25 }[Math.Clamp(Settings.Current.ToastScale, 0, 2)];
+                PlaytimeWindow.Show(g, g.Name, string.Format(L.I["YouPlayed"], seconds / 60), scale, Settings.Current.ToastSeconds * 1000);
+            }
         };
         PlayButton.Click += (_, _) => Play();
         FindExeButton.Click += (_, _) => FindExe();

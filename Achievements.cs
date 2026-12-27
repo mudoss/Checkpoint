@@ -1,16 +1,29 @@
 using System.Globalization;
+using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 
 namespace Checkpoint;
 
-public sealed class Achievement
+public sealed class Achievement : INotifyPropertyChanged
 {
+    private string? _icon;
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
-    public string? Icon { get; set; }
+    public string? Icon
+    {
+        get => _icon;
+        set
+        {
+            if (_icon == value) return;
+            _icon = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+        }
+    }
     public double? Percent { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     public string TierColor => Settings.Current.TrophyMode
@@ -45,6 +58,8 @@ public static class AchievementService
         await IconCache.UseCachedAsync(list);
         // Oyun klasörü taraması arayüz iş parçacığında yapılmaz.
         await Task.Run(() => UseGameImages(list, game, lang));
+        // Yerel ikonların ilk decode işlemini kaydırma sırasında değil, arka planda tamamla.
+        await CardImageConverter.PreloadLocalAsync(list.Select(a => a.Icon), 48, 48);
         return list;
     }
 

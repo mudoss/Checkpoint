@@ -1,6 +1,8 @@
-using System.IO;
+﻿using System.IO;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
+using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -8,7 +10,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Media = System.Windows.Media;
 
@@ -72,74 +73,249 @@ public static class Theme
         new Media.SolidColorBrush((Media.Color)Media.ColorConverter.ConvertFromString(color));
 }
 
-// Fare tekerleğiyle yumuşak kaydırma. Bir tekerlek darbesi, Windows'taki "satır başına kaydırma" ayarı kadar ilerler.
+// Uygulamadaki listeler için tek, kesintisiz ve güvenilir fare tekerleği kaydırması.
 public static class SmoothScroll
 {
-    [DllImport("user32.dll")] private static extern bool SystemParametersInfo(uint action, uint param, out uint value, uint ini);
-    private const uint SpiWheelLines = 104, SpiWheelChars = 108;
-    // Windows'un "bir defada bir ekran" değeri.
+    [DllImport("user32.dll")]
+    private static extern bool SystemParametersInfo(uint action, uint param, out uint value, uint ini);
+
+    private const uint SpiWheelLines = 104;
+    private const uint SpiWheelChars = 108;
     private const uint PageScroll = uint.MaxValue;
-    // Tekerlek ayarındaki bir satırın piksel karşılığı.
-    private const double Line = 40;
+    private const double PixelsPerLine = 64d;
+    private const double TimeConstantSeconds = 0.052d;
+    private const double StopDistance = 0.35d;
 
-    private sealed class State { public double Target; public bool Horizontal; public bool Running; public int Gen; }
-    private static readonly ConditionalWeakTable<ScrollViewer, State> States = new();
-
-    private static readonly DependencyProperty OffsetYProperty = DependencyProperty.RegisterAttached(
-        "OffsetY", typeof(double), typeof(SmoothScroll), new PropertyMetadata(0d, (d, e) =>
-        { if (d is ScrollViewer sv) sv.ScrollToVerticalOffset((double)e.NewValue); }));
-    private static readonly DependencyProperty OffsetXProperty = DependencyProperty.RegisterAttached(
-        "OffsetX", typeof(double), typeof(SmoothScroll), new PropertyMetadata(0d, (d, e) =>
-        { if (d is ScrollViewer sv) sv.ScrollToHorizontalOffset((double)e.NewValue); }));
-
-    public static void Attach(UIElement element) => element.PreviewMouseWheel += (_, e) => OnWheel(element, e);
-
-    private static ScrollViewer? Find(DependencyObject root)
+    private sealed class ScrollState
     {
-        if (root is ScrollViewer sv) return sv;
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            if (Find(VisualTreeHelper.GetChild(root, i)) is ScrollViewer found) return found;
+        public double Target;
+        public bool Horizontal;
+        public bool Running;
+        public long LastFrame;
+        public EventHandler? RenderingHandler;
+    }
+
+    private sealed class AttachmentOptions
+    {
+        public double SpeedMultiplier = 1d;
+    }
+
+    private static readonly ConditionalWeakTable<ScrollViewer, ScrollState> States = new();
+    private static readonly ConditionalWeakTable<UIElement, AttachmentOptions> Attached = new();
+    private static readonly PropertyInfo? ScrollInfoProperty = typeof(ScrollViewer).GetProperty(
+        "ScrollInfo", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    public static void Attach(UIElement element, double speedMultiplier = 1d)
+    {
+        speedMultiplier = Math.Clamp(speedMultiplier, 0.1d, 2d);
+        if (Attached.TryGetValue(element, out var existing))
+        {
+            existing.SpeedMultiplier = speedMultiplier;
+            return;
+        }
+
+        Attached.Add(element, new AttachmentOptions { SpeedMultiplier = speedMultiplier });
+
+        // ListBox'larda öğe bazlı kaydırma kesirli animasyonu tutarsızlaştırır.
+        // Pixel modu sanallaştırmayı korurken tüm listelerde aynı koordinat sistemini kullanır.
+        if (element is ItemsControl items)
+            VirtualizingPanel.SetScrollUnit(items, ScrollUnit.Pixel);
+
+        // handledEventsToo: Bir satır/iç kontrol tekerlek olayını önceden işaretlese de
+        // liste kaydırma hareketini kaçırmayalım.
+        element.AddHandler(UIElement.PreviewMouseWheelEvent,
+            new MouseWheelEventHandler(OnPreviewMouseWheel), true);
+    }
+
+    public static void Cancel(UIElement element)
+    {
+        var viewer = element as ScrollViewer ?? FindScrollViewer(element);
+        if (viewer != null && States.TryGetValue(viewer, out var state)) Stop(state);
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        if (root is ScrollViewer viewer) return viewer;
+        int count;
+        try { count = VisualTreeHelper.GetChildrenCount(root); }
+        catch (InvalidOperationException) { return null; }
+        catch (ArgumentException) { return null; }
+
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindScrollViewer(VisualTreeHelper.GetChild(root, i));
+            if (found != null) return found;
+        }
         return null;
     }
 
-    private static void OnWheel(UIElement element, MouseWheelEventArgs e)
+    private static ScrollViewer? FindScrollViewerFromSource(object? source, UIElement attachedRoot)
     {
-        var sv = element as ScrollViewer ?? Find(element);
-        if (sv == null || e.Delta == 0) return;
-        // Yalnız yatay kaydırılabilen liste (galeri) yatay kayar.
-        var horizontal = sv.ScrollableHeight <= 0.5 && sv.ScrollableWidth > 0.5;
-        var max = horizontal ? sv.ScrollableWidth : sv.ScrollableHeight;
-        if (max <= 0) return;
-        e.Handled = true;
-        var ok = SystemParametersInfo(horizontal ? SpiWheelChars : SpiWheelLines, 0, out var setting, 0);
-        double step;
-        // 0: ayar yoksa varsayılan 3 satır. PageScroll: bir ekran.
-        if (ok && setting == PageScroll) step = horizontal ? sv.ViewportWidth : sv.ViewportHeight;
-        else step = (!ok || setting == 0 ? 3 : (int)Math.Min(setting, 50u)) * Line;
-        if (step <= 0) return;
-
-        var st = States.GetOrCreateValue(sv);
-        var current = horizontal ? sv.HorizontalOffset : sv.VerticalOffset;
-        // Animasyon sürerken yeni darbe hedefe eklenir; bitince hedef gerçek konumdan alınır.
-        if (!st.Running || st.Horizontal != horizontal) st.Target = current;
-        st.Horizontal = horizontal;
-        st.Running = true;
-        var target = Math.Clamp(st.Target + (e.Delta > 0 ? -step : step), 0, max);
-        st.Target = target;
-        var gen = ++st.Gen;
-        var distance = Math.Abs(target - current);
-        var duration = TimeSpan.FromMilliseconds(Math.Clamp(distance / step * 180, 120, 500));
-        var anim = new DoubleAnimation(current, target, duration)
-        { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        var prop = horizontal ? OffsetXProperty : OffsetYProperty;
-        anim.Completed += (_, _) =>
+        var current = source as DependencyObject;
+        while (current != null)
         {
-            if (gen != st.Gen) return;
-            st.Running = false;
-            sv.BeginAnimation(prop, null);
-            if (horizontal) sv.ScrollToHorizontalOffset(target); else sv.ScrollToVerticalOffset(target);
-        };
-        sv.BeginAnimation(prop, anim);
+            if (current is ScrollViewer viewer) return viewer;
+            if (ReferenceEquals(current, attachedRoot)) break;
+            current = GetParent(current);
+        }
+
+        // Routed event kaynağı bazen ContentElement olabilir veya görsel ağacından
+        // kopuk bir elementten gelebilir. Bu durumda kontrolün kendi ScrollViewer'ına dön.
+        return attachedRoot as ScrollViewer ?? FindScrollViewer(attachedRoot);
+    }
+
+    private static DependencyObject? GetParent(DependencyObject element)
+    {
+        try
+        {
+            if (element is Visual || element is System.Windows.Media.Media3D.Visual3D)
+                return VisualTreeHelper.GetParent(element);
+            if (element is FrameworkContentElement frameworkContent)
+                return frameworkContent.Parent;
+            if (element is ContentElement content)
+                return ContentOperations.GetParent(content) ?? LogicalTreeHelper.GetParent(content);
+            return LogicalTreeHelper.GetParent(element);
+        }
+        catch (InvalidOperationException) { return null; }
+        catch (ArgumentException) { return null; }
+    }
+
+    private static void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not UIElement element || e.Delta == 0) return;
+        var viewer = FindScrollViewerFromSource(e.OriginalSource, element);
+        if (viewer == null) return;
+
+        var horizontal = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        if (horizontal && viewer.ScrollableWidth <= 0.5) horizontal = false;
+        if (!horizontal && viewer.ScrollableHeight <= 0.5 && viewer.ScrollableWidth > 0.5)
+            horizontal = true;
+
+        var maximum = horizontal ? viewer.ScrollableWidth : viewer.ScrollableHeight;
+        if (maximum <= 0.01) return;
+
+        var state = States.GetValue(viewer, sv =>
+        {
+            var created = new ScrollState();
+            sv.PreviewMouseDown += (_, _) => Stop(created);
+            sv.PreviewKeyDown += (_, _) => Stop(created);
+            return created;
+        });
+
+        var current = horizontal ? viewer.HorizontalOffset : viewer.VerticalOffset;
+        if (!CanMoveInDirection(current, state, horizontal, maximum, e.Delta)) return;
+
+        var settingAction = horizontal ? SpiWheelChars : SpiWheelLines;
+        var setting = SystemParametersInfo(settingAction, 0, out var configured, 0)
+            ? configured
+            : horizontal ? 1u : 3u;
+        if (setting == 0) return;
+
+        var pageScroll = setting == PageScroll;
+        var pixelItems = element is ItemsControl items &&
+                         VirtualizingPanel.GetScrollUnit(items) == ScrollUnit.Pixel;
+        var logical = !pageScroll && !pixelItems && IsLogicalScroll(viewer);
+        var amountPerNotch = pageScroll
+            ? Math.Max(1d, (horizontal ? viewer.ViewportWidth : viewer.ViewportHeight) * 0.88d)
+            : logical ? setting : setting * PixelsPerLine;
+
+        var notches = e.Delta / 120d;
+        var speedMultiplier = Attached.TryGetValue(element, out var options) ? options.SpeedMultiplier : 1d;
+        var requestedDelta = -notches * amountPerNotch * speedMultiplier;
+
+        if (!state.Running || state.Horizontal != horizontal)
+        {
+            Stop(state);
+            state.Target = current;
+            state.Horizontal = horizontal;
+        }
+
+        var target = Math.Clamp(state.Target + requestedDelta, 0d, maximum);
+        if (Math.Abs(target - state.Target) < 0.001d) return;
+
+        state.Target = target;
+        if (!state.Running)
+        {
+            state.Running = true;
+            state.LastFrame = Stopwatch.GetTimestamp();
+            EventHandler handler = (s, args) => OnRendering(viewer, state);
+            state.RenderingHandler = handler;
+            CompositionTarget.Rendering += handler;
+        }
+
+        e.Handled = true;
+    }
+
+    private static bool CanMoveInDirection(double current, ScrollState state, bool horizontal, double maximum, int wheelDelta)
+    {
+        var position = state.Running && state.Horizontal == horizontal ? state.Target : current;
+        // Yarım piksel eşiği küçük/high-resolution tekerlek darbelerini yutabiliyordu.
+        return wheelDelta > 0 ? position > 0.01d : position < maximum - 0.01d;
+    }
+
+    private static bool IsLogicalScroll(ScrollViewer viewer)
+    {
+        if (!viewer.CanContentScroll || ScrollInfoProperty == null) return false;
+        try
+        {
+            var info = ScrollInfoProperty.GetValue(viewer);
+            return info is System.Windows.Controls.Primitives.IScrollInfo && info is not ScrollContentPresenter;
+        }
+        catch (Exception ex) when (ex is TargetInvocationException or MethodAccessException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static void OnRendering(ScrollViewer viewer, ScrollState state)
+    {
+        if (!state.Running || !viewer.IsLoaded)
+        {
+            Stop(state);
+            return;
+        }
+
+        var now = Stopwatch.GetTimestamp();
+        var elapsed = (now - state.LastFrame) / (double)Stopwatch.Frequency;
+        state.LastFrame = now;
+        elapsed = Math.Clamp(elapsed, 0d, 0.05d);
+
+        var maximum = state.Horizontal ? viewer.ScrollableWidth : viewer.ScrollableHeight;
+        state.Target = Math.Clamp(state.Target, 0d, Math.Max(0d, maximum));
+        var current = state.Horizontal ? viewer.HorizontalOffset : viewer.VerticalOffset;
+        var remaining = state.Target - current;
+
+        if (Math.Abs(remaining) <= StopDistance)
+        {
+            SetOffset(viewer, state.Horizontal, state.Target);
+            Stop(state);
+            return;
+        }
+
+        // Kare süresinden bağımsız yaklaşım; yeni tekerlek darbeleri hedefe eklenir.
+        var blend = 1d - Math.Exp(-elapsed / TimeConstantSeconds);
+        var next = current + remaining * blend;
+        if (Math.Abs(state.Target - next) <= StopDistance) next = state.Target;
+        SetOffset(viewer, state.Horizontal, next);
+
+        if (next.Equals(state.Target)) Stop(state);
+    }
+
+    private static void SetOffset(ScrollViewer viewer, bool horizontal, double value)
+    {
+        if (horizontal) viewer.ScrollToHorizontalOffset(value);
+        else viewer.ScrollToVerticalOffset(value);
+    }
+
+    private static void Stop(ScrollState state)
+    {
+        if (state.RenderingHandler != null)
+        {
+            CompositionTarget.Rendering -= state.RenderingHandler;
+            state.RenderingHandler = null;
+        }
+        state.Running = false;
+        state.LastFrame = 0;
     }
 }
 
