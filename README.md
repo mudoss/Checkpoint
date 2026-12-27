@@ -3,52 +3,57 @@
 A modern Windows desktop application for tracking and managing game achievements and libraries.
 
 ## What It Is Used For
-Checkpoint serves as a centralized hub for PC gamers to track their game completion progress, view detailed achievement statistics, and receive immersive, Steam-style notification popups when milestones are unlocked.
 
----
+Checkpoint is a centralized hub for PC gamers: it watches the achievement data your games write on this PC, shows detailed progress and statistics, and pops up Steam-style notifications the moment an achievement unlocks while you play.
 
 ## Program Features
 
-- **🏆 Achievement Tracking & Overlays**: Real-time tracking with customizable Steam-style toast notifications and audio alerts.
-- **🎮 Library Management**: Automatic game scanner to effortlessly organize your game library.
-- **🖼️ Custom Cover Art**: Personalize your game tiles and covers.
-- **📊 Detailed Statistics**: Track overall completion percentages and playtime counters.
+- **Achievement tracking** – reads achievements from your installed games and shows completion progress, unlocked/locked state and per-game statistics.
+- **Unlock notifications** – Steam-style toast with rarity color (bronze, silver, gold, platinum), unlock sound with selectable WAV file and volume.
+- **In-game panel (overlay)** – open the achievement list over a running game with `Shift+Tab`, `Ctrl+Shift+K`, `Ctrl+Shift+O` or `F8`; navigate with keyboard, mouse or controller. Position, size and monitor can be chosen.
+- **Library sources** – finds games from Steam, Ubisoft Connect, EA Desktop, GOG and common emulator save folders; any other game can be added manually by picking its `.exe`.
+- **Playtime tracking** – counts how long you play each game.
+- **Cover picker** – vertical and wide covers from the Steam store, GOG and SteamGridDB (optional free API key).
+- **System tray** – keeps tracking in the background after you close the window.
+- **Backups** – manual and automatic ZIP backups of settings, game list, achievement history and custom covers.
+- **Language** – Turkish or English interface, achievement language separately selectable.
+- **Optional Steam Web API key** – not required; stored locally if you add one.
 
----
+## Screenshots
 
-## Screenshots / Previews
+![Library](screenshots/screenshot_1.png)
 
-![Preview](screenshots/screenshot_1.png)
+![Game page](screenshots/screenshot_2.png)
 
-![Preview](screenshots/screenshot_2.png)
-
-![Preview](screenshots/screenshot_3.png)
-
----
+![Notification](screenshots/screenshot_3.png)
 
 ## How to Use
 
-1. Download and run `Checkpoint-Setup.exe`.
-2. Open Checkpoint and navigate to **Library** > **Automatic Scan** (`Otomatik bul`).
-3. Select any game to view its achievements and track progress.
+1. Download `Checkpoint-Setup.exe` from the [Releases](https://github.com/mudoss/Checkpoint/releases) page and run the installer.
+2. Launch Checkpoint.
+3. Open **Library** and click **Find games** to scan this PC for installed games.
+4. Select a game to see its achievements, progress and playtime.
 
----
+## Building from Source
 
+Requires Windows and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
----
+```
+build.bat
+```
 
+Outputs are written to the `dist` folder (`Checkpoint-Portable.exe` and `Checkpoint-Setup.exe`).
 
----
+## Acknowledgments & Inspiration
 
-## 🙏 Acknowledgments & Inspiration
+Shout out to [PSerban93](https://github.com/PSerban93), [xan105](https://github.com/xan105) and [Shirowwww](https://github.com/Shirowwww) for inspiration and reference in building this project!
 
-Shout out to **[PSerban93](https://github.com/PSerban93)**, **[xan105](https://github.com/xan105)**, **[Shirowwww](https://github.com/Shirowwww)** for inspiration and reference in building this project!
-## 🌟 Shout Out & Support
+## Support
 
-If you find **Checkpoint** helpful or use it to track your game achievements, please consider giving it a **Star (⭐)** on GitHub! It helps others discover the project and keeps development active.
+If you find Checkpoint useful, consider giving the repository a **star ⭐** — it helps others find the project.
 
 [![GitHub stars](https://img.shields.io/github/stars/mudoss/Checkpoint?style=social)](https://github.com/mudoss/Checkpoint/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/mudoss/Checkpoint?style=social)](https://github.com/mudoss/Checkpoint/network/members)
 
 ## License
-MIT License
+
+MIT — see [LICENSE](LICENSE).
