@@ -18,14 +18,6 @@ Checkpoint serves as a centralized hub for PC gamers to track their game complet
 
 ## Screenshots / Previews
 
-![Preview](ach-demo.png)
-
-![Preview](Checkpoint.png)
-
-![Preview](Checkpoint26.png)
-
-![Preview](Checkpoint64.png)
-
 ![Preview](screenshots/screenshot_1.png)
 
 ![Preview](screenshots/screenshot_2.png)
