@@ -1,7 +1,5 @@
 # Checkpoint
 
-![Library View](screenshots/screenshot_2.png)
-
 Checkpoint is a modern Windows desktop application designed to track, manage, and monitor game achievements and libraries with style.
 
 ## What It Is Used For
