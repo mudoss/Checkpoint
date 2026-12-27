@@ -1,6 +1,6 @@
 ﻿[Setup]
 AppName=Checkpoint
-SetupIconFile=Checkpoint.ico
+SetupIconFile=src\Checkpoint.ico
 AppMutex=CheckpointSingle
 AppVersion=1.3.0
 AppPublisher=mudoss

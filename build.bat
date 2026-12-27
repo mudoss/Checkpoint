@@ -8,7 +8,7 @@ if errorlevel 1 winget install -e --id Microsoft.DotNet.SDK.8 --accept-source-ag
 "%DOTNET%" --list-sdks 2>nul | findstr /b "8. 9. 10." >nul
 if errorlevel 1 goto :fail
 
-"%DOTNET%" publish Checkpoint.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+"%DOTNET%" publish src\Checkpoint.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
 if errorlevel 1 goto :fail
 if not exist dist mkdir dist
 copy /y publish\Checkpoint.exe dist\Checkpoint-Portable.exe >nul
