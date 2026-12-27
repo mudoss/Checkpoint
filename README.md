@@ -42,8 +42,7 @@ Checkpoint serves as a centralized hub for PC gamers to track their game complet
 
 ## 🙏 Acknowledgments & Inspiration
 
-Special thanks and shout out to **[PSerban93](https://github.com/PSerban93)** for inspiration and reference in building this project!
-
+Shout out to **[PSerban93](https://github.com/PSerban93)**, **[xan105](https://github.com/xan105)**, **[Shirowwww](https://github.com/Shirowwww)** for inspiration and reference in building this project!
 ## 🌟 Shout Out & Support
 
 If you find **Checkpoint** helpful or use it to track your game achievements, please consider giving it a **Star (⭐)** on GitHub! It helps others discover the project and keeps development active.
