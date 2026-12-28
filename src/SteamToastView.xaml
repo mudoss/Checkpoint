@@ -51,10 +51,6 @@
                 </Border>
               </Grid>
             </Border>
-            <Border x:Name="PercentBadge" VerticalAlignment="Bottom" HorizontalAlignment="Center" Height="24" CornerRadius="12" Margin="0,0,0,6"
-                    Padding="10,0" Background="#FF101115" BorderThickness="1">
-              <TextBlock x:Name="PercentText" FontSize="12.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-            </Border>
           </Grid>
         </Border>
 
@@ -63,6 +59,9 @@
           <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
           </Grid.RowDefinitions>
+          <!-- Nadirlik yüzdesi: tüm stillerde sağ altta sade yazı -->
+          <TextBlock x:Name="PercentText" FontSize="13" Foreground="#6B7280" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                     Margin="0,0,8,5"/>
           <!-- Steam pulse badge: tüm bildirimlerde sağ üstte -->
           <Grid x:Name="SteamBadge" Width="25" Height="25" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,16,0" Visibility="Collapsed">
                 <Border x:Name="Ring1" BorderThickness="1.5" CornerRadius="999" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">

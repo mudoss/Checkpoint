@@ -73,21 +73,24 @@ public partial class SteamToastView : System.Windows.Controls.UserControl
         {
             IconFrame.BorderThickness = new Thickness(0);
             IconFrame.Effect = null;
-            PercentBadge.BorderThickness = new Thickness(0);
             TitleTrophy.Visibility = Visibility.Visible;
             TitleTrophyPath.Fill = accentBrush;
         }
         else IconFrame.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = accent, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.55 };
-        PercentBadge.BorderBrush = accentBrush;
-        // Oran bilinmiyorsa (oyun/Platinum bildirimi) rozet gizlenir.
-        if (a.Percent is double rate) PercentText.Text = rate.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "%";
-        else PercentBadge.Visibility = Visibility.Collapsed;
+        // Ayardan kapatıldıysa ya da oran bilinmiyorsa (oyun/Platinum bildirimi) yüzde gizlenir.
+        if (Settings.Current.ShowPercent && a.Percent is double rate)
+        {
+            PercentText.Text = rate.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            // Uzun açıklama sağ alttaki yüzdeye binmesin; üst/alt pay eşit olduğu için yazılar ortada kalır.
+            ContentStack.Margin = new Thickness(16, 28, 16, 28);
+        }
+        else PercentText.Visibility = Visibility.Collapsed;
 
         if (_isProgress)
         {
-            // İlerleme bildiriminde yüzde yok: nadirlik rozeti gizlenir, sayaç "3 / 10" olarak sağ altta yazar.
+            // İlerleme bildiriminde yüzde yok: nadirlik yüzdesi gizlenir, sayaç "3 / 10" olarak sağ altta yazar.
             // Yazılar pencerenin ortasına hizalanır; Steam simgesi diğer bildirimler gibi sağ üstte kalır.
-            PercentBadge.Visibility = Visibility.Collapsed;
+            PercentText.Visibility = Visibility.Collapsed;
             SteamBadge.Visibility = Visibility.Visible;
             // İlerleme yazıları ve çubuk, dikey ortadan 9 birim aşağıda durur.
             // Alttaki 6 birim pay, uzun açıklamada yazının kenara yapışmasını önler.

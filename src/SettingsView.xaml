@@ -112,6 +112,10 @@
             <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ToastPreset], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ToastPresetD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
           </DockPanel></Border>
         <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><CheckBox x:Name="PercentBox"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [ShowPercent], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [ShowPercentD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+        <Border Background="{DynamicResource Panel}" CornerRadius="{DynamicResource R10}" Padding="16,12" Margin="0,0,0,8">
           <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><WrapPanel><Button x:Name="TestBronze" Content="{Binding [TierBronze], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="TestSilver" Content="{Binding [TierSilver], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="TestGold" Content="{Binding [TierGold], Source={x:Static k:L.I}}" Margin="8,0,0,0"/><Button x:Name="TestProgress" Content="{Binding [TestProgress], Source={x:Static k:L.I}}" Margin="8,0,0,0"/></WrapPanel></ContentControl>
             <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [Test], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [TestD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
           </DockPanel></Border>

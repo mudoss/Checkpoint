@@ -1,10 +1,10 @@
-﻿[Setup]
+[Setup]
 AppName=Checkpoint
 SetupIconFile=src\Checkpoint.ico
 AppMutex=CheckpointSingle
-AppVersion=1.3.0
+AppVersion=1.3.1
 AppPublisher=mudoss
-VersionInfoVersion=1.3.0
+VersionInfoVersion=1.3.1
 DefaultDirName={commonpf}\Checkpoint
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible

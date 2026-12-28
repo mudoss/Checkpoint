@@ -175,6 +175,8 @@ public partial class SettingsView : UserControl
             if (Window.GetWindow(this) is MainWindow window) window.ReloadAchievements();
         };
         BindCombo(ToastPresets, s.ToastPreset, i => s.ToastPreset = i, () => L.I["PresetStroke"], () => L.I["PresetTrophy"]);
+        PercentBox.IsChecked = s.ShowPercent;
+        PercentBox.Click += (_, _) => { s.ShowPercent = PercentBox.IsChecked == true; s.Save(); };
         ProgressBox.IsChecked = s.ProgressNotify;
         ProgressBox.Click += (_, _) => { s.ProgressNotify = ProgressBox.IsChecked == true; s.Save(); };
         PlayBox.IsChecked = s.PlayNotify;

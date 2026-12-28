@@ -207,6 +207,8 @@ public sealed class L : INotifyPropertyChanged
         ["TrophyModeD"] = ("Nadirliğe göre Altın/Gümüş/Bronz rengi; tüm başarımlar açılınca Platinum bildirimi.", "Gold/Silver/Bronze colors by rarity; a Platinum notification when all achievements are unlocked."),
         ["ToastPreset"] = ("Bildirim stili", "Notification style"),
         ["ToastPresetD"] = ("Nadirlik rengi kartta çerçeve olarak ya da başlığın yanında kupa olarak gösterilir.", "Rarity color is shown as a card frame or as a trophy next to the title."),
+        ["ShowPercent"] = ("Yüzdeyi göster", "Show percentage"),
+        ["ShowPercentD"] = ("Bildirimin sağ altında başarımın nadirlik yüzdesi yazar.", "Shows the achievement's rarity percentage at the bottom right of the notification."),
         ["PresetStroke"] = ("Renk çerçevesi", "Colored frame"),
         ["PresetTrophy"] = ("Kupa simgesi", "Trophy icon"),
         ["PlatinumHeader"] = ("Platinum", "Platinum"),
@@ -324,6 +326,7 @@ public sealed class Settings
     public bool TrophyMode { get; set; } = true;
     // 0: nadirlik rengi çerçevede, 1: çerçevesiz, başlığın yanında kupa.
     public int ToastPreset { get; set; }
+    public bool ShowPercent { get; set; } = true;
     public int OverlayMonitor { get; set; }
     public int OverlayWidth { get; set; }
     public int OverlayHeight { get; set; }
