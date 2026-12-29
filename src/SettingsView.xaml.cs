@@ -20,7 +20,7 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
-        SmoothScroll.Attach(Scroll);
+        SmoothScroll.AttachInstant(Scroll);
         var s = Settings.Current;
         var categories = Cats.Children.OfType<RadioButton>().ToList();
         for (var i = 0; i < categories.Count; i++)
@@ -107,7 +107,8 @@ public partial class SettingsView : UserControl
                 SoundPacks.SelectedIndex = 3; // seçilen WAV "Özel dosya" paketi olarak çalınır
             }
         };
-        VolumeSlider.Value = Math.Clamp(s.SoundVolume, 0, 200);
+        VolumeSlider.Value = Math.Clamp(s.SoundVolume, 0, 100);
+        s.SoundVolume = (int)VolumeSlider.Value; // eski 100 üstü ayar
         VolumeText.Text = $"%{s.SoundVolume}";
         VolumeSlider.ValueChanged += (_, _) => { s.SoundVolume = (int)Math.Round(VolumeSlider.Value); VolumeText.Text = $"%{s.SoundVolume}"; s.Save(); };
         // Her düğme kendi nadirlik sesini ve kartını anında gösterir.
@@ -179,6 +180,8 @@ public partial class SettingsView : UserControl
         PercentBox.Click += (_, _) => { s.ShowPercent = PercentBox.IsChecked == true; s.Save(); };
         ProgressBox.IsChecked = s.ProgressNotify;
         ProgressBox.Click += (_, _) => { s.ProgressNotify = ProgressBox.IsChecked == true; s.Save(); };
+        ProgressSoundBox.IsChecked = s.ProgressSound;
+        ProgressSoundBox.Click += (_, _) => { s.ProgressSound = ProgressSoundBox.IsChecked == true; s.Save(); };
         PlayBox.IsChecked = s.PlayNotify;
         PlayBox.Click += (_, _) => { s.PlayNotify = PlayBox.IsChecked == true; s.Save(); };
         ClickBox.IsChecked = s.ToastClick;

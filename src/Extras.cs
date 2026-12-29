@@ -116,6 +116,8 @@ public static class SmoothScroll
         public double SpeedMultiplier = 1d;
         // Doluysa her tekerlek tıkı tam bu kadar ilerler (Windows satır ayarından bağımsız).
         public double NotchPixels;
+        // Animasyonsuz: tek çizimde yerine oturur, iz bırakmaz (Ayarlar).
+        public bool Instant;
     }
 
     private static readonly ConditionalWeakTable<ScrollViewer, ScrollState> States = new();
@@ -149,6 +151,12 @@ public static class SmoothScroll
     {
         Attach(element);
         if (Attached.TryGetValue(element, out var options)) options.NotchPixels = notchPixels;
+    }
+
+    public static void AttachInstant(UIElement element)
+    {
+        Attach(element, 0.5d);
+        if (Attached.TryGetValue(element, out var options)) options.Instant = true;
     }
 
     public static void Cancel(UIElement element)
@@ -250,6 +258,18 @@ public static class SmoothScroll
         var speedMultiplier = Attached.TryGetValue(element, out var options) ? options.SpeedMultiplier : DefaultSpeed;
         var step = options is { NotchPixels: > 0 } ? options.NotchPixels : amountPerNotch * speedMultiplier;
         var requestedDelta = -notches * step;
+
+        if (options is { Instant: true })
+        {
+            var dpi = VisualTreeHelper.GetDpi(viewer);
+            var scale = horizontal ? dpi.DpiScaleX : dpi.DpiScaleY;
+            // Tam ekran pikseline oturt: yazılar ve düğmeler titremez.
+            SetOffset(viewer, horizontal, Math.Clamp(Math.Round((current + requestedDelta) * scale) / scale, 0d, maximum));
+            // Aynı karede gelen sıradaki tık güncel konumdan devam etsin.
+            viewer.UpdateLayout();
+            e.Handled = true;
+            return;
+        }
 
         if (!state.Running || state.Horizontal != horizontal)
         {

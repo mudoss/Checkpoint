@@ -142,7 +142,7 @@ public sealed class Toast : Window
     public static void PlaySound(string? rarity = null, bool progress = false)
     {
         var s = Settings.Current;
-        if (!s.Sound || s.SoundVolume <= 0) return;
+        if (!s.Sound || s.SoundVolume <= 0 || (progress && !s.ProgressSound)) return;
         var pack = Math.Clamp(s.SoundPack, 0, 3);
         if (pack == 3)
         {
@@ -163,7 +163,7 @@ public sealed class Toast : Window
 
     private static bool PlayWav(string path, int volume)
     {
-        try { return PlayWav(File.ReadAllBytes(path), volume); }
+        try { return PlayWav(File.ReadAllBytes(path), volume, normalize: true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
             try { new SoundPlayer(path).Play(); return true; }
@@ -171,7 +171,7 @@ public sealed class Toast : Window
         }
     }
 
-    private static bool PlayWav(byte[] data, int volume)
+    private static bool PlayWav(byte[] data, int volume, bool normalize = false)
     {
         try
         {
@@ -191,18 +191,18 @@ public sealed class Toast : Window
                 }
                 if (bits == 16 && dataStart >= 0 && dataLen > 0)
                 {
-                    // Ses dosyaları düşük seviyede olabilir; önce tepeyi %90'a çek, sonra seviyeyi uygula.
-                    var peak = 0;
-                    for (var i = dataStart; i + 1 < dataStart + dataLen; i += 2)
-                        peak = Math.Max(peak, Math.Abs((int)BitConverter.ToInt16(data, i)));
-                    var gain = (peak > 0 ? 32767 * 0.9 / peak : 1.0) * volume / 100.0;
+                    // Hazır sesler önceden yükseltildi, burada yalnız kısılır. Kullanıcının dosyasında tepe %90'a çekilir.
+                    var gain = Math.Clamp(volume, 0, 100) / 100.0;
+                    if (normalize)
+                    {
+                        var peak = 0;
+                        for (var i = dataStart; i + 1 < dataStart + dataLen; i += 2)
+                            peak = Math.Max(peak, Math.Abs((int)BitConverter.ToInt16(data, i)));
+                        if (peak > 0) gain *= 32767 * 0.9 / peak;
+                    }
                     for (var i = dataStart; i + 1 < dataStart + dataLen; i += 2)
                     {
-                        // Yalnız tepeye yakın kısım yumuşakça sınırlanır; atağı düzleştirmez, cızırdatmaz.
-                        var x = BitConverter.ToInt16(data, i) * gain / 32767.0;
-                        var a = Math.Abs(x);
-                        if (a > 0.8) a = 0.8 + 0.1 * Math.Tanh((a - 0.8) / 0.1);
-                        var scaled = Math.Clamp((int)Math.Round(32767 * Math.Sign(x) * a), short.MinValue, short.MaxValue);
+                        var scaled = (short)Math.Clamp(Math.Round(BitConverter.ToInt16(data, i) * gain), short.MinValue, short.MaxValue);
                         data[i] = (byte)(scaled & 0xFF);
                         data[i + 1] = (byte)((scaled >> 8) & 0xFF);
                     }
