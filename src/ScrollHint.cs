@@ -13,13 +13,18 @@ public sealed class ScrollHintConverter : IMultiValueConverter
     public object? Convert(object[] v, Type targetType, object? parameter, CultureInfo culture)
     {
         var mode = parameter as string;
-        var arrow = mode is "Down" or "Right";
+        var strip = mode is "TopStrip" or "BottomStrip";
+        var arrow = strip || mode is "Down" or "Right";
+        var noMask = v.Length > 4 && v[4] as string == "NoFade";
+        if (strip && !noMask) return Visibility.Collapsed;
         if (v.Length < 4 || v[0] is not double offset || v[1] is not double scrollable || v[2] is not double length
             || v[3] is not Visibility.Visible || length <= 0)
             return arrow ? Visibility.Collapsed : null;
 
         var after = offset < scrollable - 0.01;
+        if (mode == "TopStrip") return offset > 0.01 ? Visibility.Visible : Visibility.Collapsed;
         if (arrow) return after ? Visibility.Visible : Visibility.Collapsed;
+        if (noMask && mode == "V") return null;
 
         var before = offset > 0.01;
         var start = before ? Math.Min(32, length / 3) / length : 0;

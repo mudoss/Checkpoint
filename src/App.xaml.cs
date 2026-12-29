@@ -13,6 +13,7 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        SmoothScroll.AttachEverywhere();
         _mutex = new Mutex(true, "CheckpointSingle", out var first);
         var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "CheckpointShow");
         if (!first) { signal.Set(); Exiting = true; Shutdown(); return; }

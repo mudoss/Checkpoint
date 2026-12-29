@@ -395,11 +395,13 @@ public partial class Library : UserControl
 
     private void UpdateViewHint() => ViewButton.ToolTip = L.I[Settings.Current.CardView == 1 ? "ViewTall" : "ViewWide"];
 
+    private long _lastWheel;
+
     public Library()
     {
         InitializeComponent();
-        SmoothScroll.Attach(List);
-        SmoothScroll.Attach(AchList, 0.4d);
+        SmoothScroll.Attach(List, 0.75d);
+        SmoothScroll.AttachFixed(AchList, 2 * 76); // tık başına 2 satır (satır + boşluk = 76)
         SmoothScroll.Attach(Gallery);
         ApplyCardSize();
         // Pencere yeniden boyutlanınca kart sayısı satırda korunacak şekilde genişlik yeniden hesaplanır.
@@ -554,8 +556,16 @@ public partial class Library : UserControl
         // Süzme sırasında seçim düşse de açık oyun sayfası kapanmaz.
         List.SelectionChanged += async (_, _) => { if (List.SelectedItem is Game g && g != _selected) await Select(g); };
         // Kapakların üzerinde gezilince arka plan o oyunun büyük görselini gösterir; kart hafifçe eğilir.
+        Loaded += (_, _) => System.Windows.Application.Current.Resources["TileCache"] =
+            new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX) { EnableClearType = true, SnapsToDevicePixels = true };
+        // Kapaklar arka planda çözülür; kaydırırken yeni kart oluşurken disk beklenmez.
+        Loaded += (_, _) => _ = CardImageConverter.PreloadLocalAsync(_games.Select(g => (string?)g.Cover), 450, 675);
+        // Geri dönüştürülen kart eğik kalmasın.
+        List.PreviewMouseWheel += (_, _) => { _lastWheel = Environment.TickCount64; ResetTilt(); };
         List.MouseMove += (_, e) =>
         {
+            // Kaydırırken altından geçen her kartta eğilme ve arka plan geçişi başlatma: takılmanın kaynağı.
+            if (Environment.TickCount64 - _lastWheel < 300) { ResetTilt(); return; }
             var source = e.OriginalSource as DependencyObject;
             ShowHero(GameAt(source));
             TiltCard(source);

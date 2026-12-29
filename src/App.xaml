@@ -19,9 +19,19 @@
             <Border Background="Transparent" ClipToBounds="True">
               <Border.OpacityMask><MultiBinding Converter="{StaticResource ScrollHint}" ConverterParameter="H"><Binding Path="HorizontalOffset" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ScrollableWidth" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ComputedHorizontalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}"/></MultiBinding></Border.OpacityMask>
               <Border Background="Transparent" ClipToBounds="True">
-                <Border.OpacityMask><MultiBinding Converter="{StaticResource ScrollHint}" ConverterParameter="V"><Binding Path="VerticalOffset" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ScrollableHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ComputedVerticalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}"/></MultiBinding></Border.OpacityMask>
+                <Border.OpacityMask><MultiBinding Converter="{StaticResource ScrollHint}" ConverterParameter="V"><Binding Path="VerticalOffset" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ScrollableHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ComputedVerticalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}"/></MultiBinding></Border.OpacityMask>
                 <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}" CanContentScroll="{TemplateBinding CanContentScroll}"/>
               </Border>
+            </Border>
+            <!-- Maske yerine arka plan renginde hafif şerit: her karede listeyi yeniden çizdirmez. -->
+            <Border Height="32" VerticalAlignment="Top" Background="{DynamicResource Bg}" IsHitTestVisible="False">
+              <Border.Visibility><MultiBinding Converter="{StaticResource ScrollHint}" ConverterParameter="TopStrip"><Binding Path="VerticalOffset" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ScrollableHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ComputedVerticalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}"/></MultiBinding></Border.Visibility>
+              <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+            </Border>
+            <!-- Maske yerine arka plan renginde hafif şerit: her karede listeyi yeniden çizdirmez. -->
+            <Border Height="36" VerticalAlignment="Bottom" Background="{DynamicResource Bg}" IsHitTestVisible="False">
+              <Border.Visibility><MultiBinding Converter="{StaticResource ScrollHint}" ConverterParameter="BottomStrip"><Binding Path="VerticalOffset" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ScrollableHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ComputedVerticalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}"/></MultiBinding></Border.Visibility>
+              <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#8C000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
             </Border>
             <Grid Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2" IsHitTestVisible="False">
               <Grid.Visibility><MultiBinding Converter="{StaticResource ScrollHint}" ConverterParameter="Down"><Binding Path="VerticalOffset" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ScrollableHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="ComputedVerticalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}"/></MultiBinding></Grid.Visibility>
@@ -254,6 +264,8 @@
     </Style>
 
     <Style x:Key="Tile" TargetType="ListBoxItem">
+      <!-- Kart bir kez çizilip önbellekten kaydırılır; ölçek Library açılırken ekran DPI değerine ayarlanır. -->
+      <Setter Property="CacheMode" Value="{DynamicResource TileCache}"/>
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value>
@@ -450,7 +462,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ListBox">
             <Border Background="Transparent">
-              <ScrollViewer Focusable="False" Background="Transparent" Padding="0"
+              <ScrollViewer Focusable="False" Background="Transparent" Padding="0" Tag="{TemplateBinding Tag}"
                             CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <ItemsPresenter/>
               </ScrollViewer>

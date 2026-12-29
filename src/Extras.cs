@@ -83,21 +83,39 @@ public static class SmoothScroll
     private const uint SpiWheelChars = 108;
     private const uint PageScroll = uint.MaxValue;
     private const double PixelsPerLine = 64d;
-    private const double TimeConstantSeconds = 0.052d;
+    // Yayın sertliği: büyüdükçe daha hızlı tepki, küçüldükçe daha uzun süzülme.
+    private const double Stiffness = 24d;
     private const double StopDistance = 0.35d;
+    private const double DefaultSpeed = 0.75d; // ana panodaki adım
+
+    // Ayrıca bağlanmamış her ScrollViewer (açılır listeler, pencereler, sonradan eklenenler) aynı hareketi kullanır.
+    public static void AttachEverywhere() => EventManager.RegisterClassHandler(typeof(ScrollViewer),
+        UIElement.MouseWheelEvent, new MouseWheelEventHandler(OnAnyMouseWheel));
+
+    private static void OnAnyMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        // Satır satır kayanlar (metin kutusu, sanal listeler) kendi davranışında kalır.
+        if (e.Delta == 0 || sender is not ScrollViewer viewer || IsLogicalScroll(viewer)) return;
+        Scroll(viewer, viewer, e);
+    }
 
     private sealed class ScrollState
     {
         public double Target;
+        // Ekran pikseline yuvarlanan offset yerine kesirli konumu burada tutarız; yoksa sonda takılır.
+        public double Position;
+        public double Velocity;
         public bool Horizontal;
         public bool Running;
-        public long LastFrame;
+        public TimeSpan LastRender;
         public EventHandler? RenderingHandler;
     }
 
     private sealed class AttachmentOptions
     {
         public double SpeedMultiplier = 1d;
+        // Doluysa her tekerlek tıkı tam bu kadar ilerler (Windows satır ayarından bağımsız).
+        public double NotchPixels;
     }
 
     private static readonly ConditionalWeakTable<ScrollViewer, ScrollState> States = new();
@@ -105,7 +123,7 @@ public static class SmoothScroll
     private static readonly PropertyInfo? ScrollInfoProperty = typeof(ScrollViewer).GetProperty(
         "ScrollInfo", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    public static void Attach(UIElement element, double speedMultiplier = 1d)
+    public static void Attach(UIElement element, double speedMultiplier = DefaultSpeed)
     {
         speedMultiplier = Math.Clamp(speedMultiplier, 0.1d, 2d);
         if (Attached.TryGetValue(element, out var existing))
@@ -125,6 +143,12 @@ public static class SmoothScroll
         // liste kaydırma hareketini kaçırmayalım.
         element.AddHandler(UIElement.PreviewMouseWheelEvent,
             new MouseWheelEventHandler(OnPreviewMouseWheel), true);
+    }
+
+    public static void AttachFixed(UIElement element, double notchPixels)
+    {
+        Attach(element);
+        if (Attached.TryGetValue(element, out var options)) options.NotchPixels = notchPixels;
     }
 
     public static void Cancel(UIElement element)
@@ -184,8 +208,11 @@ public static class SmoothScroll
     {
         if (sender is not UIElement element || e.Delta == 0) return;
         var viewer = FindScrollViewerFromSource(e.OriginalSource, element);
-        if (viewer == null) return;
+        if (viewer != null) Scroll(element, viewer, e);
+    }
 
+    private static void Scroll(UIElement element, ScrollViewer viewer, MouseWheelEventArgs e)
+    {
         var horizontal = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         if (horizontal && viewer.ScrollableWidth <= 0.5) horizontal = false;
         if (!horizontal && viewer.ScrollableHeight <= 0.5 && viewer.ScrollableWidth > 0.5)
@@ -220,13 +247,15 @@ public static class SmoothScroll
             : logical ? setting : setting * PixelsPerLine;
 
         var notches = e.Delta / 120d;
-        var speedMultiplier = Attached.TryGetValue(element, out var options) ? options.SpeedMultiplier : 1d;
-        var requestedDelta = -notches * amountPerNotch * speedMultiplier;
+        var speedMultiplier = Attached.TryGetValue(element, out var options) ? options.SpeedMultiplier : DefaultSpeed;
+        var step = options is { NotchPixels: > 0 } ? options.NotchPixels : amountPerNotch * speedMultiplier;
+        var requestedDelta = -notches * step;
 
         if (!state.Running || state.Horizontal != horizontal)
         {
             Stop(state);
             state.Target = current;
+            state.Position = current;
             state.Horizontal = horizontal;
         }
 
@@ -237,8 +266,8 @@ public static class SmoothScroll
         if (!state.Running)
         {
             state.Running = true;
-            state.LastFrame = Stopwatch.GetTimestamp();
-            EventHandler handler = (s, args) => OnRendering(viewer, state);
+            state.LastRender = TimeSpan.Zero;
+            EventHandler handler = (s, args) => OnRendering(viewer, state, ((RenderingEventArgs)args).RenderingTime);
             state.RenderingHandler = handler;
             CompositionTarget.Rendering += handler;
         }
@@ -267,7 +296,7 @@ public static class SmoothScroll
         }
     }
 
-    private static void OnRendering(ScrollViewer viewer, ScrollState state)
+    private static void OnRendering(ScrollViewer viewer, ScrollState state, TimeSpan renderTime)
     {
         if (!state.Running || !viewer.IsLoaded)
         {
@@ -275,30 +304,32 @@ public static class SmoothScroll
             return;
         }
 
-        var now = Stopwatch.GetTimestamp();
-        var elapsed = (now - state.LastFrame) / (double)Stopwatch.Frequency;
-        state.LastFrame = now;
+        // WPF bu olayı aynı kare için birden çok kez tetikleyebilir; yinelenen çağrı hareketi düzensizleştirir.
+        if (renderTime == state.LastRender) return;
+        var elapsed = state.LastRender == TimeSpan.Zero ? 1d / 60d : (renderTime - state.LastRender).TotalSeconds;
+        state.LastRender = renderTime;
         elapsed = Math.Clamp(elapsed, 0d, 0.05d);
 
         var maximum = state.Horizontal ? viewer.ScrollableWidth : viewer.ScrollableHeight;
         state.Target = Math.Clamp(state.Target, 0d, Math.Max(0d, maximum));
-        var current = state.Horizontal ? viewer.HorizontalOffset : viewer.VerticalOffset;
-        var remaining = state.Target - current;
+        // Kritik sönümlü yay: yeni tekerlek darbesinde hız sıçramaz, hareket nabız gibi kesilmez.
+        var limit = Math.Max(0d, maximum);
+        var offset = state.Position - state.Target;
+        var impulse = (state.Velocity + Stiffness * offset) * elapsed;
+        var decay = Math.Exp(-Stiffness * elapsed);
+        state.Velocity = (state.Velocity - Stiffness * impulse) * decay;
+        var next = state.Target + (offset + impulse) * decay;
 
-        if (Math.Abs(remaining) <= StopDistance)
+        if (Math.Abs(state.Target - next) <= StopDistance && Math.Abs(state.Velocity) < 10d)
         {
             SetOffset(viewer, state.Horizontal, state.Target);
             Stop(state);
             return;
         }
 
-        // Kare süresinden bağımsız yaklaşım; yeni tekerlek darbeleri hedefe eklenir.
-        var blend = 1d - Math.Exp(-elapsed / TimeConstantSeconds);
-        var next = current + remaining * blend;
-        if (Math.Abs(state.Target - next) <= StopDistance) next = state.Target;
-        SetOffset(viewer, state.Horizontal, next);
-
-        if (next.Equals(state.Target)) Stop(state);
+        state.Position = Math.Clamp(next, 0d, limit);
+        if (state.Position != next) state.Velocity = 0d; // uçlarda dur
+        SetOffset(viewer, state.Horizontal, state.Position);
     }
 
     private static void SetOffset(ScrollViewer viewer, bool horizontal, double value)
@@ -315,7 +346,7 @@ public static class SmoothScroll
             state.RenderingHandler = null;
         }
         state.Running = false;
-        state.LastFrame = 0;
+        state.Velocity = 0d;
     }
 }
 
