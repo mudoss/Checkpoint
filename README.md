@@ -18,6 +18,12 @@ Checkpoint is a centralized hub for PC gamers: it watches the achievement data y
 - **💾 Backups** – manual and automatic ZIP backups of settings, game list, achievement history and custom covers.
 - **🌐 Language** – Turkish or English interface, achievement language separately selectable.
 - **🔑 Optional Steam Web API key** – only used to fetch achievement names, descriptions and icons for Steam AppIDs; unlock state is always read from local data.
+- **🔔 Toast style** – position (any screen corner or top / bottom centre), size (small / medium / large), display time and sound: built-in sound packs, a custom WAV file or a separate progress-notification sound.
+- **📈 Progress & playtime notifications** – a note when a game starts, how long you played, and progress updates; clicking a notification opens the overlay at that achievement.
+- **🧩 Collections & sorting** – organise games into collections, search, sort by name or progress, and switch between wide and tall covers.
+- **🎨 Appearance** – Windows 10 / 11 window style, theme colour, and overlay view (full, compact, unlocked only), size, opacity, corner and monitor.
+- **🕹️ Controller support** – use the app and the overlay with a gamepad; a controller combo can open the overlay.
+- **🌍 Start with Windows** – optionally start Checkpoint with your PC, minimised in the tray.
 
 ## Screenshots
 
@@ -53,6 +59,18 @@ Shout out to [PSerban93](https://github.com/PSerban93), [xan105](https://github.
 If you find Checkpoint useful, consider giving the repository a **star ⭐** — it helps others find the project.
 
 [![GitHub stars](https://img.shields.io/github/stars/mudoss/Checkpoint?style=social)](https://github.com/mudoss/Checkpoint/stargazers)
+
+## Requirements
+
+64-bit Windows 10 or 11. Everything .NET needs is included in the installer, so nothing else has to be installed.
+
+## Data & Backups
+
+- **Installed version**: all data (settings, game list, achievement history, custom covers) is kept in `%APPDATA%\Checkpoint`. A portable build keeps it in a `CheckpointData` folder next to the exe.
+- **Manual backup**: Settings > Backup writes a ZIP file, Restore loads one back.
+- **Automatic backup**: pick a folder and an interval; Checkpoint writes one ZIP there and overwrites it each time.
+
+---
 
 ## License
 
