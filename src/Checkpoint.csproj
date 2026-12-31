@@ -7,7 +7,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.3.2</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF'te monitör başına DPI manifestle ayarlanır; WinForms uyarısı gereksiz. -->
+    <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
+    <Version>1.3.3</Version>
     <Company>mudoss</Company>
     <Authors>mudoss</Authors>
     <Product>Checkpoint</Product>

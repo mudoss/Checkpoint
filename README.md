@@ -40,6 +40,10 @@ Checkpoint is a centralized hub for PC gamers: it watches the achievement data y
 3. Open **Library** and click **Find games** to scan this PC for installed games.
 4. Select a game to see its achievements, progress and playtime.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+
 ## Building from Source
 
 Requires Windows and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).

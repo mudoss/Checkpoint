@@ -4,9 +4,9 @@ SetupIconFile=src\Checkpoint.ico
 ; Çalışan uygulama sorulmadan [Code] bölümünde kapatılır.
 CloseApplications=no
 AppMutex=CheckpointSingle
-AppVersion=1.3.2
+AppVersion=1.3.3
 AppPublisher=mudoss
-VersionInfoVersion=1.3.2
+VersionInfoVersion=1.3.3
 DefaultDirName={commonpf}\Checkpoint
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible

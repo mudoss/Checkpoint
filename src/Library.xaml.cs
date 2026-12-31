@@ -397,6 +397,17 @@ public partial class Library : UserControl
 
     private long _lastWheel;
 
+    // Pencere başka DPI'lı ekrana geçince kapak önbelleği yeni ölçekte oluşur, bulanık kalmaz.
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        UpdateTileCache(newDpi.DpiScaleX);
+    }
+
+    private static void UpdateTileCache(double scale) =>
+        System.Windows.Application.Current.Resources["TileCache"] =
+            new BitmapCache(scale) { EnableClearType = true, SnapsToDevicePixels = true };
+
     public Library()
     {
         InitializeComponent();
@@ -556,8 +567,7 @@ public partial class Library : UserControl
         // Süzme sırasında seçim düşse de açık oyun sayfası kapanmaz.
         List.SelectionChanged += async (_, _) => { if (List.SelectedItem is Game g && g != _selected) await Select(g); };
         // Kapakların üzerinde gezilince arka plan o oyunun büyük görselini gösterir; kart hafifçe eğilir.
-        Loaded += (_, _) => System.Windows.Application.Current.Resources["TileCache"] =
-            new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX) { EnableClearType = true, SnapsToDevicePixels = true };
+        Loaded += (_, _) => UpdateTileCache(VisualTreeHelper.GetDpi(this).DpiScaleX);
         // Kapaklar arka planda çözülür; kaydırırken yeni kart oluşurken disk beklenmez.
         Loaded += (_, _) => _ = CardImageConverter.PreloadLocalAsync(_games.Select(g => (string?)g.Cover), 450, 675);
         // Geri dönüştürülen kart eğik kalmasın.
