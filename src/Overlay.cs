@@ -38,6 +38,7 @@ public sealed class Overlay : Window
     private const double BaseHeight = 620;
 
     private readonly TextBlock _title = new() { FontSize = 18, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _count = new() { FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(12, 0, 0, 0) };
     private readonly TextBlock _hint = new() { FontSize = 11, Margin = new Thickness(0, 4, 0, 8), TextWrapping = TextWrapping.Wrap };
     private readonly ListBox _list = new() { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
     private readonly StackPanel _detail = new() { Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
@@ -91,8 +92,11 @@ public sealed class Overlay : Window
         _detail.Children.Add(_detailName);
         _detail.Children.Add(_detailDesc);
         _detail.Children.Add(_detailInfo);
-        _title.Cursor = Cursors.SizeAll;
-        _title.MouseLeftButtonDown += (_, e) =>
+        // Ad solda, sayaç aynı hizada sağda.
+        var header = new DockPanel { Background = Brushes.Transparent, Cursor = Cursors.SizeAll };
+        DockPanel.SetDock(_count, Dock.Right); header.Children.Add(_count);
+        header.Children.Add(_title);
+        header.MouseLeftButtonDown += (_, e) =>
         {
             if (!_interactive || e.ButtonState != MouseButtonState.Pressed) return;
             try { DragMove(); } catch (InvalidOperationException) { }
@@ -102,7 +106,7 @@ public sealed class Overlay : Window
             s.Save();
         };
         var panel = new DockPanel();
-        DockPanel.SetDock(_title, Dock.Top); panel.Children.Add(_title);
+        DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
         DockPanel.SetDock(_hint, Dock.Top); panel.Children.Add(_hint);
         DockPanel.SetDock(_detail, Dock.Bottom); panel.Children.Add(_detail);
         panel.Children.Add(_list);
@@ -204,9 +208,12 @@ public sealed class Overlay : Window
         var scale = new[] { 0.85, 1.0, 1.15 }[Math.Clamp(s.OverlayScale, 0, 2)];
         ApplyOpacity();
         var area = Area();
-        Width = s.OverlayWidth > 0 ? s.OverlayWidth : BaseWidth * scale;
+        // Uygulamanın arayüz ölçeği panel içeriğine de uygulanır.
+        var ui = MainWindow.ScaleFactor(s.UiScale);
+        _card.LayoutTransform = new ScaleTransform(ui, ui);
+        Width = s.OverlayWidth > 0 ? s.OverlayWidth : Math.Max(300, Math.Min(area.Width - 32, BaseWidth * scale * ui));
         // Küçük ekranda yükseklik sıfırın altına düşmez.
-        Height = s.OverlayHeight > 0 ? s.OverlayHeight : Math.Max(200, Math.Min(area.Height - 32, BaseHeight * scale));
+        Height = s.OverlayHeight > 0 ? s.OverlayHeight : Math.Max(200, Math.Min(area.Height - 32, BaseHeight * scale * ui));
         Position();
     }
 
@@ -242,6 +249,7 @@ public sealed class Overlay : Window
         _previous = GetForegroundWindow();
         ApplyLook();
         _title.Text = game.Name;
+        _count.Text = "";
         _hint.Text = L.I["OverlayHint"];
         _list.ItemsSource = null;
         _detail.Visibility = Visibility.Collapsed;
@@ -274,15 +282,29 @@ public sealed class Overlay : Window
         _list.ItemTemplate = (DataTemplate)Application.Current.Resources[view == 1 ? "AchRowCompact" : "AchRow"];
         var merged = await Task.Run(() => Tracker.Merge(schema, game));
         if (_game != game) return;
-        var list = view == 2 ? merged.Where(a => a.Unlocked).ToList() : merged;
+        var list = Sort(view == 2 ? merged.Where(a => a.Unlocked) : merged);
         _list.ItemsSource = list;
-        _title.Text = $"{game.Name}  {merged.Count(a => a.Unlocked)}/{merged.Count}";
+        _title.Text = game.Name;
+        _count.Text = $"{merged.Count(a => a.Unlocked)}/{merged.Count}";
         ShowDetail();
         if (await IconCache.LocalizeAsync(schema, urgent: true) && _game == game)
         {
             _list.Items.Refresh();
             ShowDetail();
         }
+    }
+
+    // Açılanlar her sıralamada üsttedir.
+    private static List<Achievement> Sort(IEnumerable<Achievement> items)
+    {
+        var groups = items.OrderByDescending(a => a.Unlocked);
+        return (Settings.Current.OverlaySort switch
+        {
+            1 => groups.ThenBy(a => a.Time ?? DateTime.MaxValue),
+            2 => groups.ThenBy(a => a.Percent ?? double.MaxValue),
+            3 => groups.ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase),
+            _ => groups.ThenByDescending(a => a.Time ?? DateTime.MinValue)
+        }).ToList();
     }
 
     // Bildirimden gelindiyse oyunu ve başarımı seçer; panel kapalıysa açar.
@@ -294,6 +316,7 @@ public sealed class Overlay : Window
             _previous = GetForegroundWindow();
             ApplyLook();
             _title.Text = g.Name;
+            _count.Text = "";
             _hint.Text = L.I["OverlayHint"];
             _list.ItemsSource = null;
             _detail.Visibility = Visibility.Collapsed;
@@ -307,6 +330,7 @@ public sealed class Overlay : Window
         {
             _game = g;
             _title.Text = g.Name;
+            _count.Text = "";
             _list.ItemsSource = null;
             _detail.Visibility = Visibility.Collapsed;
             await Refresh(g);

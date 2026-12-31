@@ -155,6 +155,7 @@ public partial class SettingsView : UserControl
         BindCombo(CardSizes, s.CardSize, i => s.CardSize = i, () => L.I["Small"], () => L.I["Medium"], () => L.I["Large"]);
         BindCombo(UiScales, s.UiScale, i => s.UiScale = i, () => "75%", () => "100%", () => "110%", () => "125%", () => "150%");
         BindCombo(OverlayViews, s.OverlayView, i => s.OverlayView = i, () => L.I["ViewFull"], () => L.I["ViewCompact"], () => L.I["ViewUnlocked"]);
+        BindCombo(OverlaySorts, s.OverlaySort, i => s.OverlaySort = i, () => L.I["SortNewest"], () => L.I["SortOldest"], () => L.I["SortRarest"], () => L.I["SortName"]);
         BindCombo(OverlayScreens, s.OverlayMonitor, i => s.OverlayMonitor = i, () => "1", () => "2", () => "3", () => "4");
         BindCombo(OverlayCorners, s.OverlayCorner, i => { s.OverlayCorner = i; s.OverlayLeft = int.MinValue; s.OverlayTop = int.MinValue; }, () => L.I["TopLeft"], () => L.I["TopRight"], () => L.I["BottomLeft"], () => L.I["BottomRight"]);
         BindCombo(OverlaySizes, s.OverlayScale, i => s.OverlayScale = i, () => L.I["Small"], () => L.I["Medium"], () => L.I["Large"]);

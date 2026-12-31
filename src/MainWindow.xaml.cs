@@ -38,10 +38,12 @@ public partial class MainWindow : Window
         StartGamepad();
     }
 
+    public static double ScaleFactor(int index) => new[] { 0.75, 1.0, 1.1, 1.25, 1.5 }[Math.Clamp(index, 0, 4)];
+
     // Tüm arayüzü ölçekler; pencere boyutunu da yeni ölçeğe göre ayarlar.
     public void ApplyScale()
     {
-        var scale = new[] { 0.75, 1.0, 1.1, 1.25, 1.5 }[Math.Clamp(_settings.UiScale, 0, 4)];
+        var scale = ScaleFactor(_settings.UiScale);
         if (Math.Abs(scale - _scale) < 0.001) return;
         _scale = scale;
         Root.LayoutTransform = new ScaleTransform(scale, scale);

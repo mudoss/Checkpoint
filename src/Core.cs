@@ -201,7 +201,7 @@ public sealed class L : INotifyPropertyChanged
         ["CacheSize"] = ("{0} dosya · {1:0.0} MB", "{0} files · {1:0.0} MB"),
         ["CacheConfirm"] = ("Önbellek silinsin mi? Başarım listeleri ve ikonlar yeniden indirilir.", "Clear the cache? Achievement lists and icons will be downloaded again."),
         ["UiScale"] = ("Arayüz ölçeği", "Interface scale"),
-        ["UiScaleD"] = ("Pencere ve yazıların büyüklüğü.", "Size of the window and text."),
+        ["UiScaleD"] = ("Pencere, yazılar ve oyun içi arayüzün büyüklüğü.", "Size of the window, text and overlay."),
         ["AchLang"] = ("Başarım dili", "Achievement language"),
         ["AchLangD"] = ("Başarım adları ve açıklamaları bu dilde çekilir.", "Achievement names and descriptions are fetched in this language."),
         ["Auto"] = ("Otomatik", "Automatic"),
@@ -238,6 +238,12 @@ public sealed class L : INotifyPropertyChanged
         ["TierBronze"] = ("Bronz", "Bronze"),
         ["ClickOverlay"] = ("Tıklayınca arayüzü aç", "Open overlay on click"),
         ["ClickOverlayD"] = ("Bildirime tıklayınca ana pencere yerine oyun içi arayüz açılır ve başarım seçilir.", "Clicking a notification opens the in-game overlay at that achievement instead of the main window."),
+        ["OverlaySort"] = ("Başarım sıralaması", "Achievement order"),
+        ["OverlaySortD"] = ("Açılan başarımlar üstte, seçilen sırayla listelenir.", "Unlocked achievements come first, in the chosen order."),
+        ["SortNewest"] = ("En son açılan", "Newest first"),
+        ["SortOldest"] = ("İlk açılan", "Oldest first"),
+        ["SortRarest"] = ("En nadir", "Rarest first"),
+        ["SortName"] = ("Ada göre", "By name"),
         ["OverlayView"] = ("Arayüz görünümü", "Overlay view"),
         ["OverlayViewD"] = ("Arayüzde gösterilecek bilgi.", "Information shown in the overlay."),
         ["ViewFull"] = ("Tam", "Full"),
@@ -350,6 +356,7 @@ public sealed class Settings
     public int OverlayTop { get; set; } = int.MinValue;
     public bool ClickOverlay { get; set; }
     public int OverlayView { get; set; }
+    public int OverlaySort { get; set; } // 0: en son açılan üstte
     public const string DefaultSgdbKey = "9133585b44405f9c3359640b528d4b08";
     public string SgdbKey { get; set; } = DefaultSgdbKey;
     // Kullanıcı kendi anahtarını girmediyse uygulamayla gelen anahtar kullanılır.

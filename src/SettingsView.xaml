@@ -199,6 +199,10 @@
             <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [OverlayView], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OverlayViewD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
           </DockPanel></Border>
             <Border Background="Transparent" BorderBrush="{DynamicResource Hover}" BorderThickness="0,1,0,0" Padding="0,11">
+          <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="OverlaySorts" MinWidth="140"/></ContentControl>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [OverlaySort], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OverlaySortD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          </DockPanel></Border>
+            <Border Background="Transparent" BorderBrush="{DynamicResource Hover}" BorderThickness="0,1,0,0" Padding="0,11">
           <DockPanel><ContentControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Focusable="False"><ComboBox x:Name="OverlayScreens" MinWidth="90"/></ContentControl>
             <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding [OverlayScreen], Source={x:Static k:L.I}}" FontWeight="SemiBold"/><TextBlock Text="{Binding [OverlayScreenD], Source={x:Static k:L.I}}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
           </DockPanel></Border>

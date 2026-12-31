@@ -2,6 +2,17 @@
 
 All notable changes to Checkpoint are listed here. Releases: https://github.com/mudoss/Checkpoint/releases
 
+## [1.3.4] - 2026-12-31
+
+### Added
+- In-game overlay: **achievement order** setting (Settings > In-game overlay) — newest first, oldest first, rarest first or by name; unlocked achievements are always listed first.
+- The overlay now follows the app's interface scale setting, so its content is the same size as the rest of the app.
+
+### Changed
+- Overlay header: the game name is on the left, the unlocked/total counter is aligned to the right of the same row.
+- Rarity colours: gold now starts below 25% (was 20%); silver below 50%, bronze above.
+- Settings > Interface scale description now mentions that the overlay is scaled too.
+
 ## [1.3.3] - 2026-12-31
 
 ### Added

@@ -27,7 +27,7 @@ public sealed class Achievement : INotifyPropertyChanged
     public double? Percent { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     public string TierColor => Settings.Current.TrophyMode
-        ? Percent switch { < 20 => "#F2B84B", < 50 => "#C9D1DE", null => "#4A4E5A", _ => "#C08457" }
+        ? Percent switch { < 25 => "#F2B84B", < 50 => "#C9D1DE", null => "#4A4E5A", _ => "#C08457" }
         : Percent switch { < 10 => "#F2B84B", < 30 => "#C9D1DE", null => "#4A4E5A", _ => "#C08457" };
     public bool Hidden { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]

@@ -181,7 +181,7 @@ public partial class SteamToastView : System.Windows.Controls.UserControl
     {
         if (percent is not double p) return "gold";
         bool trophy = Settings.Current.TrophyMode;
-        if (trophy) return p < 20 ? "gold" : p < 50 ? "silver" : "bronze";
+        if (trophy) return p < 25 ? "gold" : p < 50 ? "silver" : "bronze";
         return p < 10 ? "gold" : p < 30 ? "silver" : "bronze";
     }
 
